@@ -14,10 +14,12 @@ export default function DriverPortalPage() {
 
   const [cars, setCars] = useState<Car[]>([]);
   const [events, setEvents] = useState<any[]>([]);
+  const [myEntries, setMyEntries] = useState<any[]>([]);
   const [selectedEventId, setSelectedEventId] = useState("");
   const [selectedCarId, setSelectedCarId] = useState("");
   const [compClass, setCompClass] = useState("4-Cyl Turbo");
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -29,20 +31,26 @@ export default function DriverPortalPage() {
   }, []);
 
   async function loadDriverData(uid: string) {
-    const [{ data: carRows }, { data: eventRows }] = await Promise.all([
+    const [{ data: carRows }, { data: eventRows }, { data: entryRows }] = await Promise.all([
       supabase.from("driver_cars").select("*").eq("driver_id", uid).order("created_at", { ascending: false }),
       supabase.from("dyno_events").select("*, dyno_systems(name)").order("event_date", { ascending: true }),
+      supabase
+        .from("dyno_entries")
+        .select("*, dyno_events(title, event_date), driver_cars(make, model)")
+        .eq("driver_id", uid)
+        .order("created_at", { ascending: false }),
     ]);
 
     if (carRows) {
       setCars(carRows);
       const firstActive = carRows.find((c) => !c.is_archived);
-      if (firstActive) setSelectedCarId(firstActive.id);
+      if (firstActive && !selectedCarId) setSelectedCarId(firstActive.id);
     }
     if (eventRows && eventRows.length > 0) {
       setEvents(eventRows);
-      setSelectedEventId(eventRows[0].id);
+      if (!selectedEventId) setSelectedEventId(eventRows[0].id);
     }
+    if (entryRows) setMyEntries(entryRows);
   }
 
   async function handleAuth(e: React.FormEvent) {
@@ -65,14 +73,25 @@ export default function DriverPortalPage() {
     }
   }
 
+  const alreadyEntered = myEntries.some(
+    (entry) => entry.event_id === selectedEventId && entry.car_id === selectedCarId
+  );
+
   async function handleEnterEvent(e: React.FormEvent) {
     e.preventDefault();
     setEntryMessage(null);
+
     if (!selectedEventId || !selectedCarId) {
       setEntryMessage("Please select both an event and an active car.");
       return;
     }
 
+    if (alreadyEntered) {
+      setEntryMessage("This car is already entered in the selected dyno event.");
+      return;
+    }
+
+    setSubmitting(true);
     const { error } = await supabase.from("dyno_entries").insert([
       {
         event_id: selectedEventId,
@@ -82,9 +101,18 @@ export default function DriverPortalPage() {
         status: "registered",
       },
     ]);
+    setSubmitting(false);
 
-    if (error) setEntryMessage(`Error: ${error.message}`);
-    else setEntryMessage("Entry confirmed! Your car is now on the dyno day roster.");
+    if (error) {
+      if (error.code === "23505") {
+        setEntryMessage("This car is already registered for this dyno event.");
+      } else {
+        setEntryMessage(`Error: ${error.message}`);
+      }
+    } else {
+      setEntryMessage("Entry confirmed! Your car is now on the dyno day roster.");
+      loadDriverData(user.id);
+    }
   }
 
   if (!user) {
@@ -155,9 +183,28 @@ export default function DriverPortalPage() {
             <option value="Diesel / TDI">Diesel / TDI</option>
           </select>
         </div>
-        <button type="submit" className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black uppercase text-xs px-5 py-2.5 rounded-lg">
-          Submit Dyno Entry
+
+        <button
+          type="submit"
+          disabled={alreadyEntered || submitting || !selectedCarId}
+          className="bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-black uppercase text-xs px-5 py-2.5 rounded-lg transition"
+        >
+          {alreadyEntered ? "✓ Car Already Entered in This Event" : submitting ? "Submitting..." : "Submit Dyno Entry"}
         </button>
+
+        {myEntries.length > 0 && (
+          <div className="pt-4 border-t border-zinc-800 space-y-2">
+            <p className="text-xs font-bold uppercase text-zinc-400">Your Registered Dyno Entries</p>
+            {myEntries.map((ent) => (
+              <div key={ent.id} className="flex justify-between items-center bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 rounded-xl text-xs">
+                <span>
+                  <strong className="text-white">{ent.driver_cars?.make} {ent.driver_cars?.model}</strong> → {ent.dyno_events?.title} ({ent.competition_class})
+                </span>
+                <span className="uppercase font-black text-emerald-400">{ent.status}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </form>
 
       <DriverGarage driverId={user.id} initialCars={cars} onCarsUpdated={setCars} />
