@@ -1,0 +1,152 @@
+"use client";
+
+import { Suspense, use, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }> }) {
+  const { eventId } = use(params);
+  const [entries, setEntries] = useState<any[]>([]);
+  const [eventInfo, setEventInfo] = useState<any>(null);
+  const [selectedClass, setSelectedClass] = useState<string>("ALL");
+
+  async function fetchLiveBoard() {
+    const [{ data: ev }, { data: rows }] = await Promise.all([
+      supabase.from("dyno_events").select("*, dyno_systems(name)").eq("id", eventId).single(),
+      supabase
+        .from("dyno_entries")
+        .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration)")
+        .eq("event_id", eventId)
+        .order("peak_power", { ascending: false }),
+    ]);
+
+    if (ev) setEventInfo(ev);
+    if (rows) setEntries(rows);
+  }
+
+  useEffect(() => {
+    fetchLiveBoard();
+
+    const channel = supabase
+      .channel(`live-dyno-${eventId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "dyno_entries", filter: `event_id=eq.${eventId}` },
+        () => fetchLiveBoard()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [eventId]);
+
+  const unit = eventInfo?.power_unit || "kW";
+  const torqueUnit = unit === "WHP" ? "lb-ft" : "Nm";
+  const onRollersNow = entries.find((e) => e.status === "strapped" || e.status === "running");
+  const classes = ["ALL", ...Array.from(new Set(entries.map((e) => e.competition_class)))];
+  const filteredLeaderboard = entries.filter(
+    (e) => e.peak_power > 0 && (selectedClass === "ALL" || e.competition_class === selectedClass)
+  );
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-white p-6 max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-800 pb-4">
+        <div>
+          <h1 className="text-2xl md:text-4xl font-black uppercase">{eventInfo?.title || "Live Dyno Day"}</h1>
+          <p className="text-xs text-zinc-400">
+            {eventInfo?.venue_name} • Hardware: <strong className="text-sky-400">{eventInfo?.dyno_systems?.name}</strong> ({eventInfo?.correction_factor})
+          </p>
+        </div>
+        <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
+          ● REALTIME TELEMETRY ACTIVE
+        </span>
+      </div>
+
+      {onRollersNow && (
+        <div className="bg-gradient-to-r from-red-600/20 via-zinc-900 to-zinc-900 border border-red-500/40 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div>
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">
+              ● Live On The Dyno
+            </span>
+            <h2 className="text-3xl font-black mt-2">
+              {onRollersNow.driver_cars?.make} {onRollersNow.driver_cars?.model}
+            </h2>
+            <p className="text-zinc-300 text-sm">
+              Driver: <strong className="text-white">{onRollersNow.drivers?.full_name}</strong> • Class:{" "}
+              <span className="text-amber-400 font-bold">{onRollersNow.competition_class}</span>
+            </p>
+          </div>
+          <div className="flex gap-6 text-center">
+            <div className="bg-zinc-950/80 border border-zinc-800 px-6 py-3 rounded-xl">
+              <p className="text-xs uppercase text-zinc-400 font-bold">Best Power</p>
+              <p className="text-3xl font-black text-sky-400">{onRollersNow.peak_power} {unit}</p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 px-6 py-3 rounded-xl">
+              <p className="text-xs uppercase text-zinc-400 font-bold">Peak Torque</p>
+              <p className="text-3xl font-black text-amber-400">{onRollersNow.peak_torque} {torqueUnit}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {classes.map((cls) => (
+          <button
+            key={cls}
+            onClick={() => setSelectedClass(cls)}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition ${
+              selectedClass === cls ? "bg-sky-500 text-zinc-950" : "bg-zinc-900 text-zinc-400 hover:text-white"
+            }`}
+          >
+            {cls}
+          </button>
+        ))}
+      </div>
+
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <table className="w-full text-left border-collapse">
+          <thead className="bg-zinc-950 text-zinc-400 text-xs uppercase">
+            <tr>
+              <th className="p-4">Pos</th>
+              <th className="p-4">Driver</th>
+              <th className="p-4">Vehicle & Engine</th>
+              <th className="p-4">Class</th>
+              <th className="p-4 text-right">Power ({unit})</th>
+              <th className="p-4 text-right">Torque ({torqueUnit})</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-800 text-sm">
+            {filteredLeaderboard.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-zinc-500 text-xs">
+                  Waiting for first official pull to be pushed live...
+                </td>
+              </tr>
+            )}
+            {filteredLeaderboard.map((row, idx) => (
+              <tr key={row.id} className="hover:bg-zinc-800/40">
+                <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
+                <td className="p-4 font-bold">{row.drivers?.full_name}</td>
+                <td className="p-4">
+                  <span className="font-semibold">{row.driver_cars?.make} {row.driver_cars?.model}</span>
+                  <span className="block text-xs text-zinc-400">{row.driver_cars?.drivetrain} • {row.driver_cars?.aspiration}</span>
+                </td>
+                <td className="p-4 text-xs font-bold text-zinc-300">{row.competition_class}</td>
+                <td className="p-4 text-right font-black text-sky-400 text-base">{row.peak_power}</td>
+                <td className="p-4 text-right font-bold text-zinc-200">{row.peak_torque}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export default function LiveSpectatorBoard({ params }: { params: Promise<{ eventId: string }> }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-zinc-950 text-white p-6">Loading Live Dyno Board...</div>}>
+      <LiveSpectatorContent params={params} />
+    </Suspense>
+  );
+}
