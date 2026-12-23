@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { CurvePoint, generateSampleCurve, parseDynoCsv } from "@/lib/dynoCsv";
 
 export default function OwnerControlPanel() {
   const [user, setUser] = useState<any>(null);
@@ -73,7 +74,7 @@ export default function OwnerControlPanel() {
   async function loadEntries(eventId: string) {
     const { data } = await supabase
       .from("dyno_entries")
-      .select("*, drivers(full_name), driver_cars(make, model, drivetrain, aspiration), dyno_runs(id, run_number, power, torque)")
+      .select("*, drivers(full_name), driver_cars(make, model, drivetrain, aspiration), dyno_runs(id, run_number, power, torque, curve_data)")
       .eq("event_id", eventId)
       .order("created_at", { ascending: true });
     if (data) setEntries(data);
@@ -130,10 +131,11 @@ export default function OwnerControlPanel() {
     else loadEntries(activeEventId);
   }
 
-  async function logRun(entryId: string, runNumber: number, power: number, torque: number, status: string) {
+  async function logRun(entryId: string, runNumber: number, power: number, torque: number, status: string, curveData?: CurvePoint[]) {
+    const finalCurve = curveData && curveData.length > 1 ? curveData : generateSampleCurve(power, torque);
     const { error: runErr } = await supabase
       .from("dyno_runs")
-      .upsert([{ entry_id: entryId, run_number: runNumber, power, torque }], { onConflict: "entry_id,run_number" });
+      .upsert([{ entry_id: entryId, run_number: runNumber, power, torque, curve_data: finalCurve }], { onConflict: "entry_id,run_number" });
 
     if (runErr) return alert(runErr.message);
 
@@ -233,7 +235,7 @@ export default function OwnerControlPanel() {
       </form>
       <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-black uppercase">Live Dyno Bay Queue (Multi-Run)</h2>
+          <h2 className="text-lg font-black uppercase">Live Dyno Bay Queue & CSV Pull Uploader</h2>
           <select value={activeEventId} onChange={(e) => { setActiveEventId(e.target.value); loadEntries(e.target.value); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
             {events.length === 0 && <option value="">No events created yet</option>}
             {events.map((ev) => (
@@ -260,7 +262,7 @@ function EntryControlRow({
 }: {
   entry: any;
   onStatusChange: (id: string, status: string) => void;
-  onLogRun: (id: string, runNumber: number, power: number, torque: number, status: string) => void;
+  onLogRun: (id: string, runNumber: number, power: number, torque: number, status: string, curveData?: CurvePoint[]) => void;
   onDeleteRun: (runId: string) => void;
 }) {
   const sortedRuns = [...(entry.dyno_runs || [])].sort((a, b) => a.run_number - b.run_number);
@@ -270,18 +272,37 @@ function EntryControlRow({
   const [runNum, setRunNum] = useState(nextRunNum);
   const [power, setPower] = useState("");
   const [torque, setTorque] = useState("");
+  const [csvPoints, setCsvPoints] = useState<CurvePoint[] | undefined>(undefined);
+  const [csvFileName, setCsvFileName] = useState("");
 
   useEffect(() => {
     setStatus(entry.status);
     setRunNum(nextRunNum);
   }, [entry.status, nextRunNum]);
 
+  async function handleCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const parsed = parseDynoCsv(text);
+    if (parsed.points.length < 2) {
+      alert("Could not find RPM and Power/Torque columns in that CSV.");
+      return;
+    }
+    setCsvPoints(parsed.points);
+    setCsvFileName(`${file.name} (${parsed.points.length} pts)`);
+    if (parsed.peakPower > 0) setPower(String(parsed.peakPower));
+    if (parsed.peakTorque > 0) setTorque(String(parsed.peakTorque));
+  }
+
   function handleSavePull(e: React.FormEvent) {
     e.preventDefault();
     if (!power) return;
-    onLogRun(entry.id, runNum, Number(power), Number(torque || 0), status);
+    onLogRun(entry.id, runNum, Number(power), Number(torque || 0), status, csvPoints);
     setPower("");
     setTorque("");
+    setCsvPoints(undefined);
+    setCsvFileName("");
   }
 
   return (
@@ -335,7 +356,7 @@ function EntryControlRow({
         </div>
       )}
 
-      <form onSubmit={handleSavePull} className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1">
+      <form onSubmit={handleSavePull} className="grid grid-cols-1 md:grid-cols-5 gap-2 pt-1">
         <select value={runNum} onChange={(e) => setRunNum(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-zinc-200">
           {[1, 2, 3, 4, 5].map((n) => (
             <option key={n} value={n}>Run #{n}</option>
@@ -343,8 +364,12 @@ function EntryControlRow({
         </select>
         <input required type="number" step="0.1" placeholder="Power (kW / WHP)" value={power} onChange={(e) => setPower(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-sky-400" />
         <input type="number" step="0.1" placeholder="Torque (Nm / lb-ft)" value={torque} onChange={(e) => setTorque(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-amber-400" />
+        <label className="flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-600 rounded-lg px-3 py-2 text-xs font-semibold text-zinc-300 cursor-pointer truncate">
+          <input type="file" accept=".csv,.txt" onChange={handleCsvFile} className="hidden" />
+          {csvFileName || "Upload Dyno CSV"}
+        </label>
         <button type="submit" className="bg-sky-500 hover:bg-sky-400 text-zinc-950 font-black uppercase text-xs py-2 px-3 rounded-lg">
-          + Log Run #{runNum}
+          + Push Run #{runNum}
         </button>
       </form>
     </div>

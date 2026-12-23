@@ -2,19 +2,22 @@
 
 import { Suspense, use, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import DynoCurveChart from "@/components/DynoCurveChart";
+import { generateSampleCurve } from "@/lib/dynoCsv";
 
 function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = use(params);
   const [entries, setEntries] = useState<any[]>([]);
   const [eventInfo, setEventInfo] = useState<any>(null);
   const [selectedClass, setSelectedClass] = useState<string>("ALL");
+  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 
   async function fetchLiveBoard() {
     const [{ data: ev }, { data: rows }] = await Promise.all([
       supabase.from("dyno_events").select("*, dyno_systems(name)").eq("id", eventId).single(),
       supabase
         .from("dyno_entries")
-        .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque)")
+        .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque, curve_data)")
         .eq("event_id", eventId)
         .order("peak_power", { ascending: false }),
     ]);
@@ -53,6 +56,19 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
     (e) => e.peak_power > 0 && (selectedClass === "ALL" || e.competition_class === selectedClass)
   );
 
+  const spotlightEntry =
+    onRollersNow ||
+    entries.find((e) => e.id === selectedEntryId) ||
+    filteredLeaderboard[0] ||
+    null;
+
+  const spotlightCurve =
+    spotlightEntry?.curve_data && spotlightEntry.curve_data.length > 1
+      ? spotlightEntry.curve_data
+      : spotlightEntry && spotlightEntry.peak_power > 0
+      ? generateSampleCurve(Number(spotlightEntry.peak_power), Number(spotlightEntry.peak_torque))
+      : [];
+
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-800 pb-4">
@@ -67,30 +83,45 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
         </span>
       </div>
 
-      {onRollersNow && (
-        <div className="bg-gradient-to-r from-red-600/20 via-zinc-900 to-zinc-900 border border-red-500/40 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div>
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">
-              ● Live On The Dyno
-            </span>
-            <h2 className="text-3xl font-black mt-2">
-              {onRollersNow.driver_cars?.make} {onRollersNow.driver_cars?.model}
-            </h2>
-            <p className="text-zinc-300 text-sm">
-              Driver: <strong className="text-white">{onRollersNow.drivers?.full_name}</strong> • Class:{" "}
-              <span className="text-amber-400 font-bold">{onRollersNow.competition_class}</span>
-            </p>
-          </div>
-          <div className="flex gap-6 text-center">
-            <div className="bg-zinc-950/80 border border-zinc-800 px-6 py-3 rounded-xl">
-              <p className="text-xs uppercase text-zinc-400 font-bold">Best Power (Run #{onRollersNow.run_number})</p>
-              <p className="text-3xl font-black text-sky-400">{onRollersNow.peak_power} {unit}</p>
+      {spotlightEntry && (
+        <div className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              {onRollersNow?.id === spotlightEntry.id ? (
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">
+                  ● Live On The Dyno
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase">
+                  Telemetry Curve Spotlight (Tap any car below to inspect)
+                </span>
+              )}
+              <h2 className="text-3xl font-black mt-2">
+                {spotlightEntry.driver_cars?.make} {spotlightEntry.driver_cars?.model}
+              </h2>
+              <p className="text-zinc-300 text-sm">
+                Driver: <strong className="text-white">{spotlightEntry.drivers?.full_name}</strong> • Class:{" "}
+                <span className="text-amber-400 font-bold">{spotlightEntry.competition_class}</span>
+              </p>
             </div>
-            <div className="bg-zinc-950/80 border border-zinc-800 px-6 py-3 rounded-xl">
-              <p className="text-xs uppercase text-zinc-400 font-bold">Peak Torque</p>
-              <p className="text-3xl font-black text-amber-400">{onRollersNow.peak_torque} {torqueUnit}</p>
+            <div className="flex gap-4 text-center">
+              <div className="bg-zinc-950 border border-zinc-800 px-5 py-3 rounded-xl">
+                <p className="text-xs uppercase text-zinc-400 font-bold">Best Power (R{spotlightEntry.run_number})</p>
+                <p className="text-3xl font-black text-sky-400">{spotlightEntry.peak_power} {unit}</p>
+              </div>
+              <div className="bg-zinc-950 border border-zinc-800 px-5 py-3 rounded-xl">
+                <p className="text-xs uppercase text-zinc-400 font-bold">Peak Torque</p>
+                <p className="text-3xl font-black text-amber-400">{spotlightEntry.peak_torque} {torqueUnit}</p>
+              </div>
             </div>
           </div>
+
+          <DynoCurveChart
+            points={spotlightCurve}
+            powerUnit={unit}
+            torqueUnit={torqueUnit}
+            title={`${spotlightEntry.driver_cars?.make} ${spotlightEntry.driver_cars?.model} — Run #${spotlightEntry.run_number} Power & Torque Curve`}
+          />
         </div>
       )}
 
@@ -130,8 +161,13 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
             )}
             {filteredLeaderboard.map((row, idx) => {
               const runs = [...(row.dyno_runs || [])].sort((a, b) => a.run_number - b.run_number);
+              const isSelected = spotlightEntry?.id === row.id;
               return (
-                <tr key={row.id} className="hover:bg-zinc-800/40">
+                <tr
+                  key={row.id}
+                  onClick={() => setSelectedEntryId(row.id)}
+                  className={`cursor-pointer transition ${isSelected ? "bg-sky-500/10" : "hover:bg-zinc-800/40"}`}
+                >
                   <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
                   <td className="p-4 font-bold">{row.drivers?.full_name}</td>
                   <td className="p-4 space-y-1">
