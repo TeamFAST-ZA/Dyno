@@ -73,12 +73,11 @@ export default function OwnerControlPanel() {
   async function loadEntries(eventId: string) {
     const { data } = await supabase
       .from("dyno_entries")
-      .select("*, drivers(full_name), driver_cars(make, model, drivetrain, aspiration)")
+      .select("*, drivers(full_name), driver_cars(make, model, drivetrain, aspiration), dyno_runs(id, run_number, power, torque)")
       .eq("event_id", eventId)
       .order("created_at", { ascending: true });
     if (data) setEntries(data);
   }
-
   async function handleOwnerAuth(e: React.FormEvent) {
     e.preventDefault();
     if (isSignUp) {
@@ -122,12 +121,32 @@ export default function OwnerControlPanel() {
     }
   }
 
-  async function updateRunResult(entryId: string, status: string, peakPower: number, peakTorque: number) {
+  async function updateStatus(entryId: string, status: string) {
     const { error } = await supabase
       .from("dyno_entries")
-      .update({ status, peak_power: peakPower, peak_torque: peakTorque, updated_at: new Date().toISOString() })
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", entryId);
+    if (error) alert(error.message);
+    else loadEntries(activeEventId);
+  }
+
+  async function logRun(entryId: string, runNumber: number, power: number, torque: number, status: string) {
+    const { error: runErr } = await supabase
+      .from("dyno_runs")
+      .upsert([{ entry_id: entryId, run_number: runNumber, power, torque }], { onConflict: "entry_id,run_number" });
+
+    if (runErr) return alert(runErr.message);
+
+    await supabase
+      .from("dyno_entries")
+      .update({ status, updated_at: new Date().toISOString() })
       .eq("id", entryId);
 
+    loadEntries(activeEventId);
+  }
+
+  async function deleteRun(runId: string) {
+    const { error } = await supabase.from("dyno_runs").delete().eq("id", runId);
     if (error) alert(error.message);
     else loadEntries(activeEventId);
   }
@@ -212,10 +231,9 @@ export default function OwnerControlPanel() {
           </button>
         </div>
       </form>
-
       <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-black uppercase">Live Dyno Bay Queue</h2>
+          <h2 className="text-lg font-black uppercase">Live Dyno Bay Queue (Multi-Run)</h2>
           <select value={activeEventId} onChange={(e) => { setActiveEventId(e.target.value); loadEntries(e.target.value); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
             {events.length === 0 && <option value="">No events created yet</option>}
             {events.map((ev) => (
@@ -223,10 +241,10 @@ export default function OwnerControlPanel() {
             ))}
           </select>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {entries.length === 0 && <p className="text-xs text-zinc-500">No entries for this event yet.</p>}
           {entries.map((entry) => (
-            <EntryControlRow key={entry.id} entry={entry} onSave={updateRunResult} />
+            <EntryControlRow key={entry.id} entry={entry} onStatusChange={updateStatus} onLogRun={logRun} onDeleteRun={deleteRun} />
           ))}
         </div>
       </div>
@@ -234,28 +252,101 @@ export default function OwnerControlPanel() {
   );
 }
 
-function EntryControlRow({ entry, onSave }: { entry: any; onSave: (id: string, status: string, power: number, torque: number) => void }) {
+function EntryControlRow({
+  entry,
+  onStatusChange,
+  onLogRun,
+  onDeleteRun,
+}: {
+  entry: any;
+  onStatusChange: (id: string, status: string) => void;
+  onLogRun: (id: string, runNumber: number, power: number, torque: number, status: string) => void;
+  onDeleteRun: (runId: string) => void;
+}) {
+  const sortedRuns = [...(entry.dyno_runs || [])].sort((a, b) => a.run_number - b.run_number);
+  const nextRunNum = sortedRuns.length > 0 ? Math.max(...sortedRuns.map((r) => r.run_number)) + 1 : 1;
+
   const [status, setStatus] = useState(entry.status);
-  const [power, setPower] = useState<number>(entry.peak_power || 0);
-  const [torque, setTorque] = useState<number>(entry.peak_torque || 0);
+  const [runNum, setRunNum] = useState(nextRunNum);
+  const [power, setPower] = useState("");
+  const [torque, setTorque] = useState("");
+
+  useEffect(() => {
+    setStatus(entry.status);
+    setRunNum(nextRunNum);
+  }, [entry.status, nextRunNum]);
+
+  function handleSavePull(e: React.FormEvent) {
+    e.preventDefault();
+    if (!power) return;
+    onLogRun(entry.id, runNum, Number(power), Number(torque || 0), status);
+    setPower("");
+    setTorque("");
+  }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-center bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
-      <div className="md:col-span-2">
-        <p className="font-bold text-sm">{entry.driver_cars?.make} {entry.driver_cars?.model}</p>
-        <p className="text-xs text-zinc-400">{entry.drivers?.full_name} • <span className="text-amber-400">{entry.competition_class}</span></p>
+    <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-xl space-y-3">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <p className="font-bold text-base">
+            {entry.driver_cars?.make} {entry.driver_cars?.model}{" "}
+            {entry.peak_power > 0 && (
+              <span className="ml-2 text-xs font-black text-sky-400">
+                Best: {entry.peak_power} / {entry.peak_torque} (Run #{entry.run_number})
+              </span>
+            )}
+          </p>
+          <p className="text-xs text-zinc-400">
+            {entry.drivers?.full_name} • <span className="text-amber-400">{entry.competition_class}</span>
+          </p>
+        </div>
+
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            onStatusChange(entry.id, e.target.value);
+          }}
+          className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold uppercase"
+        >
+          <option value="registered">Registered</option>
+          <option value="strapped">Strapped (On Rollers)</option>
+          <option value="running">Running Pull</option>
+          <option value="completed">Completed</option>
+        </select>
       </div>
-      <select value={status} onChange={(e) => setStatus(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-xs font-bold uppercase">
-        <option value="registered">Registered</option>
-        <option value="strapped">Strapped (On Rollers)</option>
-        <option value="running">Running Pull</option>
-        <option value="completed">Completed</option>
-      </select>
-      <input type="number" step="0.1" placeholder="Peak Power" value={power} onChange={(e) => setPower(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-right font-bold text-sky-400" />
-      <input type="number" step="0.1" placeholder="Peak Torque" value={torque} onChange={(e) => setTorque(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-right font-bold text-amber-400" />
-      <button onClick={() => onSave(entry.id, status, power, torque)} className="bg-sky-500 hover:bg-sky-400 text-zinc-950 font-black uppercase text-xs py-2.5 px-3 rounded-lg">
-        Push Live
-      </button>
+
+      {sortedRuns.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {sortedRuns.map((r) => {
+            const isBest = Number(r.power) === Number(entry.peak_power) && r.power > 0;
+            return (
+              <div
+                key={r.id}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs border ${
+                  isBest ? "bg-sky-500/15 border-sky-500/50 text-sky-300 font-bold" : "bg-zinc-900 border-zinc-800 text-zinc-300"
+                }`}
+              >
+                <span>Run #{r.run_number}: {r.power} / {r.torque} {isBest && "★"}</span>
+                <button type="button" onClick={() => onDeleteRun(r.id)} className="text-zinc-500 hover:text-red-400 font-bold ml-1">×</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <form onSubmit={handleSavePull} className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1">
+        <select value={runNum} onChange={(e) => setRunNum(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-zinc-200">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={n}>Run #{n}</option>
+          ))}
+        </select>
+        <input required type="number" step="0.1" placeholder="Power (kW / WHP)" value={power} onChange={(e) => setPower(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-sky-400" />
+        <input type="number" step="0.1" placeholder="Torque (Nm / lb-ft)" value={torque} onChange={(e) => setTorque(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-amber-400" />
+        <button type="submit" className="bg-sky-500 hover:bg-sky-400 text-zinc-950 font-black uppercase text-xs py-2 px-3 rounded-lg">
+          + Log Run #{runNum}
+        </button>
+      </form>
     </div>
   );
 }

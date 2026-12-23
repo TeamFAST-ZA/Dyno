@@ -14,7 +14,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
       supabase.from("dyno_events").select("*, dyno_systems(name)").eq("id", eventId).single(),
       supabase
         .from("dyno_entries")
-        .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration)")
+        .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque)")
         .eq("event_id", eventId)
         .order("peak_power", { ascending: false }),
     ]);
@@ -31,6 +31,11 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "dyno_entries", filter: `event_id=eq.${eventId}` },
+        () => fetchLiveBoard()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "dyno_runs" },
         () => fetchLiveBoard()
       )
       .subscribe();
@@ -78,7 +83,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
           </div>
           <div className="flex gap-6 text-center">
             <div className="bg-zinc-950/80 border border-zinc-800 px-6 py-3 rounded-xl">
-              <p className="text-xs uppercase text-zinc-400 font-bold">Best Power</p>
+              <p className="text-xs uppercase text-zinc-400 font-bold">Best Power (Run #{onRollersNow.run_number})</p>
               <p className="text-3xl font-black text-sky-400">{onRollersNow.peak_power} {unit}</p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 px-6 py-3 rounded-xl">
@@ -109,9 +114,9 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
             <tr>
               <th className="p-4">Pos</th>
               <th className="p-4">Driver</th>
-              <th className="p-4">Vehicle & Engine</th>
+              <th className="p-4">Vehicle & Run History</th>
               <th className="p-4">Class</th>
-              <th className="p-4 text-right">Power ({unit})</th>
+              <th className="p-4 text-right">Best Power ({unit})</th>
               <th className="p-4 text-right">Torque ({torqueUnit})</th>
             </tr>
           </thead>
@@ -123,19 +128,41 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
                 </td>
               </tr>
             )}
-            {filteredLeaderboard.map((row, idx) => (
-              <tr key={row.id} className="hover:bg-zinc-800/40">
-                <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
-                <td className="p-4 font-bold">{row.drivers?.full_name}</td>
-                <td className="p-4">
-                  <span className="font-semibold">{row.driver_cars?.make} {row.driver_cars?.model}</span>
-                  <span className="block text-xs text-zinc-400">{row.driver_cars?.drivetrain} • {row.driver_cars?.aspiration}</span>
-                </td>
-                <td className="p-4 text-xs font-bold text-zinc-300">{row.competition_class}</td>
-                <td className="p-4 text-right font-black text-sky-400 text-base">{row.peak_power}</td>
-                <td className="p-4 text-right font-bold text-zinc-200">{row.peak_torque}</td>
-              </tr>
-            ))}
+            {filteredLeaderboard.map((row, idx) => {
+              const runs = [...(row.dyno_runs || [])].sort((a, b) => a.run_number - b.run_number);
+              return (
+                <tr key={row.id} className="hover:bg-zinc-800/40">
+                  <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
+                  <td className="p-4 font-bold">{row.drivers?.full_name}</td>
+                  <td className="p-4 space-y-1">
+                    <span className="font-semibold block">{row.driver_cars?.make} {row.driver_cars?.model}</span>
+                    <span className="block text-xs text-zinc-400">{row.driver_cars?.drivetrain} • {row.driver_cars?.aspiration}</span>
+                    {runs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {runs.map((r: any) => (
+                          <span
+                            key={r.run_number}
+                            className={`px-2 py-0.5 rounded text-[11px] ${
+                              r.run_number === row.run_number
+                                ? "bg-sky-500/20 text-sky-300 font-bold border border-sky-500/40"
+                                : "bg-zinc-950 text-zinc-400 border border-zinc-800"
+                            }`}
+                          >
+                            R{r.run_number}: {r.power}{unit}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                  <td className="p-4 text-xs font-bold text-zinc-300">{row.competition_class}</td>
+                  <td className="p-4 text-right font-black text-sky-400 text-base">
+                    {row.peak_power}
+                    <span className="block text-[10px] font-normal text-zinc-400">Run #{row.run_number}</span>
+                  </td>
+                  <td className="p-4 text-right font-bold text-zinc-200">{row.peak_torque}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
