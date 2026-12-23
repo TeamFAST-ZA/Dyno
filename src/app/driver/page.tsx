@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import DriverGarage, { Car } from "@/components/DriverGarage";
+import DynoCurveChart from "@/components/DynoCurveChart";
+import { generateSampleCurve } from "@/lib/dynoCsv";
 
 export default function DriverPortalPage() {
   const [user, setUser] = useState<any>(null);
@@ -20,6 +22,7 @@ export default function DriverPortalPage() {
   const [compClass, setCompClass] = useState("4-Cyl Turbo");
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [inspectEntryId, setInspectEntryId] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -33,10 +36,10 @@ export default function DriverPortalPage() {
   async function loadDriverData(uid: string) {
     const [{ data: carRows }, { data: eventRows }, { data: entryRows }] = await Promise.all([
       supabase.from("driver_cars").select("*").eq("driver_id", uid).order("created_at", { ascending: false }),
-      supabase.from("dyno_events").select("*, dyno_systems(name)").order("event_date", { ascending: true }),
+      supabase.from("dyno_events").select("*, dyno_systems(name)").order("event_date", { ascending: false }),
       supabase
         .from("dyno_entries")
-        .select("*, dyno_events(title, event_date), driver_cars(make, model)")
+        .select("*, dyno_events(title, venue_name, event_date, power_unit, correction_factor, dyno_systems(name)), driver_cars(id, make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque, curve_data)")
         .eq("driver_id", uid)
         .order("created_at", { ascending: false }),
     ]);
@@ -50,7 +53,11 @@ export default function DriverPortalPage() {
       setEvents(eventRows);
       if (!selectedEventId) setSelectedEventId(eventRows[0].id);
     }
-    if (entryRows) setMyEntries(entryRows);
+    if (entryRows) {
+      setMyEntries(entryRows);
+      const firstWithPower = entryRows.find((e) => e.peak_power > 0);
+      if (firstWithPower && !inspectEntryId) setInspectEntryId(firstWithPower.id);
+    }
   }
 
   async function handleAuth(e: React.FormEvent) {
@@ -80,12 +87,10 @@ export default function DriverPortalPage() {
   async function handleEnterEvent(e: React.FormEvent) {
     e.preventDefault();
     setEntryMessage(null);
-
     if (!selectedEventId || !selectedCarId) {
       setEntryMessage("Please select both an event and an active car.");
       return;
     }
-
     if (alreadyEntered) {
       setEntryMessage("This car is already entered in the selected dyno event.");
       return;
@@ -104,17 +109,12 @@ export default function DriverPortalPage() {
     setSubmitting(false);
 
     if (error) {
-      if (error.code === "23505") {
-        setEntryMessage("This car is already registered for this dyno event.");
-      } else {
-        setEntryMessage(`Error: ${error.message}`);
-      }
+      setEntryMessage(error.code === "23505" ? "This car is already registered for this dyno event." : `Error: ${error.message}`);
     } else {
       setEntryMessage("Entry confirmed! Your car is now on the dyno day roster.");
       loadDriverData(user.id);
     }
   }
-
   if (!user) {
     return (
       <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-6">
@@ -138,19 +138,73 @@ export default function DriverPortalPage() {
   }
 
   const activeCars = cars.filter((c) => !c.is_archived);
+  const completedEntries = myEntries.filter((e) => Number(e.peak_power) > 0);
+  const totalPullsCount = myEntries.reduce((sum, e) => sum + (e.dyno_runs?.length || (e.peak_power > 0 ? 1 : 0)), 0);
+
+  const carRecords = cars
+    .map((car) => {
+      const carEntries = completedEntries.filter((e) => e.car_id === car.id);
+      if (carEntries.length === 0) return null;
+      const bestPowerEntry = [...carEntries].sort((a, b) => Number(b.peak_power) - Number(a.peak_power))[0];
+      const bestTorqueEntry = [...carEntries].sort((a, b) => Number(b.peak_torque) - Number(a.peak_torque))[0];
+      return {
+        car,
+        bestPower: bestPowerEntry.peak_power,
+        bestPowerUnit: bestPowerEntry.dyno_events?.power_unit || "kW",
+        bestPowerEvent: bestPowerEntry.dyno_events?.title,
+        bestDynoRig: bestPowerEntry.dyno_events?.dyno_systems?.name,
+        bestTorque: bestTorqueEntry.peak_torque,
+        bestTorqueUnit: (bestTorqueEntry.dyno_events?.power_unit || "kW") === "WHP" ? "lb-ft" : "Nm",
+        eventsCount: carEntries.length,
+      };
+    })
+    .filter(Boolean);
+
+  const inspectedEntry = completedEntries.find((e) => e.id === inspectEntryId) || completedEntries[0] || null;
+  const inspectedUnit = inspectedEntry?.dyno_events?.power_unit || "kW";
+  const inspectedTorqueUnit = inspectedUnit === "WHP" ? "lb-ft" : "Nm";
+  const inspectedCurve =
+    inspectedEntry?.curve_data && inspectedEntry.curve_data.length > 1
+      ? inspectedEntry.curve_data
+      : inspectedEntry
+      ? generateSampleCurve(Number(inspectedEntry.peak_power), Number(inspectedEntry.peak_torque))
+      : [];
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-6 max-w-5xl mx-auto space-y-8">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <Link href="/" className="text-xs text-zinc-400 hover:text-white">← Home</Link>
           <h1 className="text-3xl font-black uppercase">Driver Paddock</h1>
-          <p className="text-xs text-zinc-400">{user.email}</p>
+          <p className="text-xs text-zinc-400">{user.email} • {myEntries.length} Event Entries • {totalPullsCount} Logged Pulls</p>
         </div>
         <button onClick={() => supabase.auth.signOut().then(() => setUser(null))} className="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold hover:bg-zinc-800">
           Sign Out
         </button>
       </div>
+
+      {carRecords.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-black uppercase text-amber-400">Personal Bests (All-Time Garage Records)</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {carRecords.map((rec: any) => (
+              <div key={rec.car.id} className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-amber-500/30 rounded-2xl p-5 flex justify-between items-center gap-4">
+                <div className="space-y-1">
+                  <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-black uppercase">
+                    ★ Personal Record ({rec.eventsCount} {rec.eventsCount === 1 ? "Event" : "Events"})
+                  </span>
+                  <h3 className="text-xl font-black">{rec.car.make} {rec.car.model}</h3>
+                  <p className="text-xs text-zinc-400">{rec.bestPowerEvent} • {rec.bestDynoRig}</p>
+                </div>
+                <div className="text-right space-y-1">
+                  <p className="text-2xl font-black text-sky-400">{rec.bestPower} {rec.bestPowerUnit}</p>
+                  <p className="text-sm font-bold text-amber-400">{rec.bestTorque} {rec.bestTorqueUnit}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleEnterEvent} className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
         <h2 className="text-lg font-black uppercase text-sky-400">Enter Upcoming Dyno Day</h2>
@@ -191,21 +245,83 @@ export default function DriverPortalPage() {
         >
           {alreadyEntered ? "✓ Car Already Entered in This Event" : submitting ? "Submitting..." : "Submit Dyno Entry"}
         </button>
-
-        {myEntries.length > 0 && (
-          <div className="pt-4 border-t border-zinc-800 space-y-2">
-            <p className="text-xs font-bold uppercase text-zinc-400">Your Registered Dyno Entries</p>
-            {myEntries.map((ent) => (
-              <div key={ent.id} className="flex justify-between items-center bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 rounded-xl text-xs">
-                <span>
-                  <strong className="text-white">{ent.driver_cars?.make} {ent.driver_cars?.model}</strong> → {ent.dyno_events?.title} ({ent.competition_class})
-                </span>
-                <span className="uppercase font-black text-emerald-400">{ent.status}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </form>
+      {myEntries.length > 0 && (
+        <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-5">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <h2 className="text-lg font-black uppercase">Dyno Run History & Telemetry Curves</h2>
+            <span className="text-xs text-zinc-400">Tap any completed event entry to inspect its RPM curve</span>
+          </div>
+
+          {inspectedEntry && (
+            <DynoCurveChart
+              points={inspectedCurve}
+              powerUnit={inspectedUnit}
+              torqueUnit={inspectedTorqueUnit}
+              title={`${inspectedEntry.driver_cars?.make} ${inspectedEntry.driver_cars?.model} @ ${inspectedEntry.dyno_events?.title} (Best Run #${inspectedEntry.run_number})`}
+            />
+          )}
+
+          <div className="space-y-3">
+            {myEntries.map((ent) => {
+              const runs = [...(ent.dyno_runs || [])].sort((a: any, b: any) => a.run_number - b.run_number);
+              const u = ent.dyno_events?.power_unit || "kW";
+              const isSelected = inspectedEntry?.id === ent.id;
+              return (
+                <div
+                  key={ent.id}
+                  onClick={() => ent.peak_power > 0 && setInspectEntryId(ent.id)}
+                  className={`p-4 rounded-xl border transition ${
+                    ent.peak_power > 0 ? "cursor-pointer" : ""
+                  } ${isSelected ? "bg-sky-500/10 border-sky-500/50" : "bg-zinc-950 border-zinc-800 hover:border-zinc-700"}`}
+                >
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                      <p className="font-bold text-sm">
+                        {ent.driver_cars?.make} {ent.driver_cars?.model}{" "}
+                        <span className="text-zinc-400 font-normal">→ {ent.dyno_events?.title}</span>
+                      </p>
+                      <p className="text-xs text-zinc-400">
+                        {ent.dyno_events?.event_date} • {ent.dyno_events?.dyno_systems?.name} ({ent.dyno_events?.correction_factor}) •{" "}
+                        <span className="text-amber-400">{ent.competition_class}</span>
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      {ent.peak_power > 0 ? (
+                        <>
+                          <p className="font-black text-sky-400 text-base">
+                            {ent.peak_power} {u} / {ent.peak_torque} {u === "WHP" ? "lb-ft" : "Nm"}
+                          </p>
+                          <p className="text-[11px] text-zinc-400">Best on Run #{ent.run_number}</p>
+                        </>
+                      ) : (
+                        <span className="uppercase font-black text-xs text-emerald-400">{ent.status}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {runs.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-3 pt-2.5 border-t border-zinc-800/80">
+                      {runs.map((r: any) => (
+                        <span
+                          key={r.run_number}
+                          className={`px-2.5 py-1 rounded text-xs ${
+                            r.run_number === ent.run_number
+                              ? "bg-sky-500/20 text-sky-300 font-bold border border-sky-500/40"
+                              : "bg-zinc-900 text-zinc-400 border border-zinc-800"
+                          }`}
+                        >
+                          Run #{r.run_number}: {r.power} {u} / {r.torque} {r.run_number === ent.run_number && "★"}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <DriverGarage driverId={user.id} initialCars={cars} onCarsUpdated={setCars} />
     </div>
