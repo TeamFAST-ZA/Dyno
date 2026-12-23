@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export interface Car {
@@ -24,6 +24,7 @@ export default function DriverGarage({
   onCarsUpdated?: (cars: Car[]) => void;
 }) {
   const [cars, setCars] = useState<Car[]>(initialCars);
+  useEffect(() => { setCars(initialCars); }, [initialCars]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [form, setForm] = useState({
     make: "",
