@@ -2,7 +2,34 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
+
+function EventQrCode({ url, title }: { url: string; title: string }) {
+  const [dataUrl, setDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    QRCode.toDataURL(url, {
+      width: 150,
+      margin: 1,
+      color: { dark: "#38bdf8", light: "#09090b" },
+    }).then(setDataUrl);
+  }, [url]);
+
+  if (!dataUrl) {
+    return <div className="w-[140px] h-[140px] rounded-lg bg-zinc-900 animate-pulse mx-auto" />;
+  }
+
+  return (
+    <img
+      src={dataUrl}
+      alt={`QR Code for ${title}`}
+      width={140}
+      height={140}
+      className="rounded-lg mx-auto"
+    />
+  );
+}
 
 export default function HomePage() {
   const [events, setEvents] = useState<any[]>([]);
@@ -30,7 +57,6 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-6 md:p-10">
       <div className="max-w-6xl mx-auto space-y-12">
-        {/* Hero Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-zinc-800 pb-8">
           <div className="space-y-3 max-w-2xl">
             <span className="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-400 text-xs font-black uppercase tracking-wider">
@@ -60,7 +86,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Public Spectator Event Lobby + QR Codes */}
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-black uppercase tracking-wide">
@@ -86,9 +111,6 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {events.map((ev) => {
                 const liveUrl = `${origin}/live/${ev.id}`;
-                const qrUrl = `https://qrserver.com{encodeURIComponent(
-                  liveUrl
-                )}`;
 
                 return (
                   <div
@@ -126,15 +148,8 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    {/* Scannable Spectator QR Code */}
                     <div className="bg-zinc-950 border border-zinc-800 p-3 rounded-xl text-center space-y-1.5 shrink-0">
-                      <img
-                        src={qrUrl}
-                        alt={`QR Code for ${ev.title}`}
-                        width={140}
-                        height={140}
-                        className="rounded-lg mx-auto"
-                      />
+                      <EventQrCode url={liveUrl} title={ev.title} />
                       <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
                         Scan for Live Results
                       </p>
