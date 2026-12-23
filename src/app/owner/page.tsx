@@ -11,6 +11,7 @@ export default function OwnerControlPanel() {
   const [dynoSystems, setDynoSystems] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [activeEventId, setActiveEventId] = useState<string>("");
+  const [queueDateFilter, setQueueDateFilter] = useState<string>("ALL");
   const [entries, setEntries] = useState<any[]>([]);
 
   const [isSignUp, setIsSignUp] = useState(true);
@@ -212,6 +213,7 @@ export default function OwnerControlPanel() {
         <h2 className="text-lg font-black uppercase text-amber-400">Create New Dyno Event</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input required placeholder="Event Title (e.g. Saturday Night Dyno Shootout)" value={newEvent.title} onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <input required type="date" value={newEvent.event_date} onChange={(e) => setNewEvent({ ...newEvent, event_date: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <input required placeholder="Workshop / Venue Name" value={newEvent.venue_name} onChange={(e) => setNewEvent({ ...newEvent, venue_name: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <select value={newEvent.dyno_system_id} onChange={(e) => setNewEvent({ ...newEvent, dyno_system_id: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-semibold text-sky-400">
             {dynoSystems.map((sys) => (
@@ -236,12 +238,18 @@ export default function OwnerControlPanel() {
       <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-black uppercase">Live Dyno Bay Queue & CSV Pull Uploader</h2>
+          <div className="flex flex-wrap gap-2">
+            <select value={queueDateFilter} onChange={(e) => { const d = e.target.value; setQueueDateFilter(d); const f = events.filter((ev) => d === "ALL" || ev.event_date === d); if (f.length > 0) { setActiveEventId(f[0].id); loadEntries(f[0].id); } }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold">
+              <option value="ALL">All Dates</option>
+              {Array.from(new Set(events.map((ev) => ev.event_date).filter(Boolean))).map((d) => (<option key={d} value={d}>{d}</option>))}
+            </select>
           <select value={activeEventId} onChange={(e) => { setActiveEventId(e.target.value); loadEntries(e.target.value); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
             {events.length === 0 && <option value="">No events created yet</option>}
-            {events.map((ev) => (
-              <option key={ev.id} value={ev.id}>{ev.title} ({ev.dyno_systems?.name})</option>
+            {events.filter((ev) => queueDateFilter === "ALL" || ev.event_date === queueDateFilter).map((ev) => (
+              <option key={ev.id} value={ev.id}>{ev.event_date} — {ev.title} ({ev.dyno_systems?.name})</option>
             ))}
           </select>
+          </div>
         </div>
         <div className="space-y-4">
           {entries.length === 0 && <p className="text-xs text-zinc-500">No entries for this event yet.</p>}

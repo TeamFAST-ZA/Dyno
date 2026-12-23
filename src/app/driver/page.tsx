@@ -23,6 +23,8 @@ export default function DriverPortalPage() {
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [inspectEntryId, setInspectEntryId] = useState<string | null>(null);
+  const [historyDateFilter, setHistoryDateFilter] = useState<string>("ALL");
+  const [historyEventFilter, setHistoryEventFilter] = useState<string>("ALL");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -250,6 +252,16 @@ export default function DriverPortalPage() {
         <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-5">
           <div className="flex flex-wrap justify-between items-center gap-2">
             <h2 className="text-lg font-black uppercase">Dyno Run History & Telemetry Curves</h2>
+            <div className="flex flex-wrap gap-2">
+              <select value={historyDateFilter} onChange={(e) => { setHistoryDateFilter(e.target.value); setHistoryEventFilter("ALL"); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-bold">
+                <option value="ALL">All Dates</option>
+                {Array.from(new Set(myEntries.map((m) => m.dyno_events?.event_date).filter(Boolean))).map((d) => (<option key={d} value={d}>{d}</option>))}
+              </select>
+              <select value={historyEventFilter} onChange={(e) => setHistoryEventFilter(e.target.value)} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-bold text-sky-400">
+                <option value="ALL">All Events</option>
+                {Array.from(new Map(myEntries.filter((m) => historyDateFilter === "ALL" || m.dyno_events?.event_date === historyDateFilter).map((m) => [m.event_id, m.dyno_events?.title])).entries()).map(([id, title]) => (<option key={id} value={id}>{title}</option>))}
+              </select>
+            </div>
             <span className="text-xs text-zinc-400">Tap any completed event entry to inspect its RPM curve</span>
           </div>
 
@@ -263,7 +275,7 @@ export default function DriverPortalPage() {
           )}
 
           <div className="space-y-3">
-            {myEntries.map((ent) => {
+            {myEntries.filter((ent) => (historyDateFilter === "ALL" || ent.dyno_events?.event_date === historyDateFilter) && (historyEventFilter === "ALL" || ent.event_id === historyEventFilter)).map((ent) => {
               const runs = [...(ent.dyno_runs || [])].sort((a: any, b: any) => a.run_number - b.run_number);
               const u = ent.dyno_events?.power_unit || "kW";
               const isSelected = inspectedEntry?.id === ent.id;

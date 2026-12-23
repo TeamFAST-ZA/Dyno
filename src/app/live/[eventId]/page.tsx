@@ -1,29 +1,36 @@
 "use client";
 
 import { Suspense, use, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import DynoCurveChart from "@/components/DynoCurveChart";
 import { generateSampleCurve } from "@/lib/dynoCsv";
 
 function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = use(params);
+  const router = useRouter();
   const [entries, setEntries] = useState<any[]>([]);
   const [eventInfo, setEventInfo] = useState<any>(null);
+  const [allEvents, setAllEvents] = useState<any[]>([]);
+  const [filterDate, setFilterDate] = useState<string>("ALL");
   const [selectedClass, setSelectedClass] = useState<string>("ALL");
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 
   async function fetchLiveBoard() {
-    const [{ data: ev }, { data: rows }] = await Promise.all([
+    const [{ data: ev }, { data: rows }, { data: evList }] = await Promise.all([
       supabase.from("dyno_events").select("*, dyno_systems(name)").eq("id", eventId).single(),
       supabase
         .from("dyno_entries")
         .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque, curve_data)")
         .eq("event_id", eventId)
         .order("peak_power", { ascending: false }),
+      supabase.from("dyno_events").select("id, title, venue_name, event_date").order("event_date", { ascending: false }),
     ]);
 
     if (ev) setEventInfo(ev);
     if (rows) setEntries(rows);
+    if (evList) setAllEvents(evList);
   }
 
   useEffect(() => {
@@ -48,6 +55,9 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
     };
   }, [eventId]);
 
+  const availableDates = ["ALL", ...Array.from(new Set(allEvents.map((e) => e.event_date).filter(Boolean)))];
+  const filteredEvents = allEvents.filter((e) => filterDate === "ALL" || e.event_date === filterDate);
+
   const unit = eventInfo?.power_unit || "kW";
   const torqueUnit = unit === "WHP" ? "lb-ft" : "Nm";
   const onRollersNow = entries.find((e) => e.status === "strapped" || e.status === "running");
@@ -68,19 +78,57 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
       : spotlightEntry && spotlightEntry.peak_power > 0
       ? generateSampleCurve(Number(spotlightEntry.peak_power), Number(spotlightEntry.peak_torque))
       : [];
-
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-800 pb-4">
         <div>
+          <Link href="/" className="text-xs text-zinc-400 hover:text-white">← All Events Lobby</Link>
           <h1 className="text-2xl md:text-4xl font-black uppercase">{eventInfo?.title || "Live Dyno Day"}</h1>
           <p className="text-xs text-zinc-400">
-            {eventInfo?.venue_name} • Hardware: <strong className="text-sky-400">{eventInfo?.dyno_systems?.name}</strong> ({eventInfo?.correction_factor})
+            {eventInfo?.venue_name} • {eventInfo?.event_date} • Hardware: <strong className="text-sky-400">{eventInfo?.dyno_systems?.name}</strong> ({eventInfo?.correction_factor})
           </p>
         </div>
         <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
           ● REALTIME TELEMETRY ACTIVE
         </span>
+      </div>
+
+      {/* Spectator Date & Event Switcher */}
+      <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zinc-400 mb-1">Filter Events by Date</label>
+          <select
+            value={filterDate}
+            onChange={(e) => {
+              const nextDate = e.target.value;
+              setFilterDate(nextDate);
+              const matching = allEvents.filter((ev) => nextDate === "ALL" || ev.event_date === nextDate);
+              if (matching.length > 0 && !matching.some((m) => m.id === eventId)) {
+                router.push(`/live/${matching[0].id}`);
+              }
+            }}
+            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-zinc-200"
+          >
+            <option value="ALL">All Event Dates ({allEvents.length})</option>
+            {availableDates.filter((d) => d !== "ALL").map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zinc-400 mb-1">Switch Dyno Event</label>
+          <select
+            value={eventId}
+            onChange={(e) => router.push(`/live/${e.target.value}`)}
+            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-sky-400"
+          >
+            {filteredEvents.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.event_date} — {ev.title} ({ev.venue_name})
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {spotlightEntry && (
