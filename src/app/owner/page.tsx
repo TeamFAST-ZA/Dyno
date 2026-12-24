@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { CurvePoint, generateSampleCurve, parseDynoCsv } from "@/lib/dynoCsv";
+import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
 
 export default function OwnerControlPanel() {
   const [user, setUser] = useState<any>(null);
@@ -121,6 +122,15 @@ export default function OwnerControlPanel() {
       setEntries([]);
       setNewEvent((prev) => ({ ...prev, title: "" }));
     }
+  }
+
+  async function updateClass(entryId: string, competitionClass: string) {
+    const { error } = await supabase
+      .from("dyno_entries")
+      .update({ competition_class: competitionClass, updated_at: new Date().toISOString() })
+      .eq("id", entryId);
+    if (error) alert(error.message);
+    else loadEntries(activeEventId);
   }
 
   async function updateStatus(entryId: string, status: string) {
@@ -254,7 +264,7 @@ export default function OwnerControlPanel() {
         <div className="space-y-4">
           {entries.length === 0 && <p className="text-xs text-zinc-500">No entries for this event yet.</p>}
           {entries.map((entry) => (
-            <EntryControlRow key={entry.id} entry={entry} onStatusChange={updateStatus} onLogRun={logRun} onDeleteRun={deleteRun} />
+            <EntryControlRow key={entry.id} entry={entry} onStatusChange={updateStatus} onClassChange={updateClass} onLogRun={logRun} onDeleteRun={deleteRun} />
           ))}
         </div>
       </div>
@@ -265,11 +275,13 @@ export default function OwnerControlPanel() {
 function EntryControlRow({
   entry,
   onStatusChange,
+  onClassChange,
   onLogRun,
   onDeleteRun,
 }: {
   entry: any;
   onStatusChange: (id: string, status: string) => void;
+  onClassChange: (id: string, competitionClass: string) => void;
   onLogRun: (id: string, runNumber: number, power: number, torque: number, status: string, curveData?: CurvePoint[]) => void;
   onDeleteRun: (runId: string) => void;
 }) {
@@ -277,6 +289,7 @@ function EntryControlRow({
   const nextRunNum = sortedRuns.length > 0 ? Math.max(...sortedRuns.map((r) => r.run_number)) + 1 : 1;
 
   const [status, setStatus] = useState(entry.status);
+  const [compClass, setCompClass] = useState(entry.competition_class);
   const [runNum, setRunNum] = useState(nextRunNum);
   const [power, setPower] = useState("");
   const [torque, setTorque] = useState("");
@@ -285,6 +298,7 @@ function EntryControlRow({
 
   useEffect(() => {
     setStatus(entry.status);
+    setCompClass(entry.competition_class);
     setRunNum(nextRunNum);
   }, [entry.status, nextRunNum]);
 
@@ -330,8 +344,33 @@ function EntryControlRow({
           </p>
         </div>
 
-        <select
-          value={status}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={compClass}
+            onChange={(e) => {
+              setCompClass(e.target.value);
+              onClassChange(entry.id, e.target.value);
+            }}
+            title="Reassign Competition Class"
+            className="bg-zinc-900 border border-amber-500/40 rounded-lg px-3 py-2 text-xs font-bold text-amber-300 max-w-[240px]"
+          >
+            {![...CAR_COMPETITION_CLASSES, ...MOTO_COMPETITION_CLASSES].includes(compClass) && (
+              <option value={compClass}>{compClass}</option>
+            )}
+            <optgroup label="Car Classes">
+              {CAR_COMPETITION_CLASSES.map((cls) => (
+                <option key={cls} value={cls}>{cls}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Motorcycle Classes">
+              {MOTO_COMPETITION_CLASSES.map((cls) => (
+                <option key={cls} value={cls}>{cls}</option>
+              ))}
+            </optgroup>
+          </select>
+
+          <select
+            value={status}
           onChange={(e) => {
             setStatus(e.target.value);
             onStatusChange(entry.id, e.target.value);
@@ -343,6 +382,7 @@ function EntryControlRow({
           <option value="running">Running Pull</option>
           <option value="completed">Completed</option>
         </select>
+        </div>
       </div>
 
       {sortedRuns.length > 0 && (
