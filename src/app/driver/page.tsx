@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import DriverGarage, { Car } from "@/components/DriverGarage";
 import DynoCurveChart from "@/components/DynoCurveChart";
 import { generateSampleCurve } from "@/lib/dynoCsv";
-import { CAR_COMPETITION_CLASSES, DYNO_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
+import { CAR_COMPETITION_CLASSES, DYNO_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES, suggestDynoClass } from "@/lib/dynoClasses";
 
 export default function DriverPortalPage() {
   const [user, setUser] = useState<any>(null);
@@ -50,7 +50,10 @@ export default function DriverPortalPage() {
     if (carRows) {
       setCars(carRows);
       const firstActive = carRows.find((c) => !c.is_archived);
-      if (firstActive && !selectedCarId) setSelectedCarId(firstActive.id);
+      if (firstActive && !selectedCarId) {
+        setSelectedCarId(firstActive.id);
+        setCompClass(suggestDynoClass(firstActive));
+      }
     }
     if (eventRows && eventRows.length > 0) {
       setEvents(eventRows);
@@ -224,7 +227,16 @@ export default function DriverPortalPage() {
             ))}
           </select>
 
-          <select value={selectedCarId} onChange={(e) => setSelectedCarId(e.target.value)} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+          <select
+            value={selectedCarId}
+            onChange={(e) => {
+              const id = e.target.value;
+              setSelectedCarId(id);
+              const picked = activeCars.find((c) => c.id === id);
+              if (picked) setCompClass(suggestDynoClass(picked));
+            }}
+            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm"
+          >
             {activeCars.length === 0 && <option value="">Add an active car below first</option>}
             {activeCars.map((car) => (
               <option key={car.id} value={car.id}>{car.make} {car.model} ({car.drivetrain})</option>
@@ -340,7 +352,18 @@ export default function DriverPortalPage() {
         </div>
       )}
 
-      <DriverGarage driverId={user.id} initialCars={cars} onCarsUpdated={setCars} />
+      <DriverGarage
+        driverId={user.id}
+        initialCars={cars}
+        onCarsUpdated={(updated) => {
+          setCars(updated);
+          const first = updated.find((c) => !c.is_archived);
+          if (first) {
+            setSelectedCarId(first.id);
+            setCompClass(suggestDynoClass(first));
+          }
+        }}
+      />
     </div>
   );
 }
