@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import DriverGarage, { Car } from "@/components/DriverGarage";
 import DynoCurveChart from "@/components/DynoCurveChart";
 import { generateSampleCurve } from "@/lib/dynoCsv";
+import { DYNO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
 
 export default function DriverPortalPage() {
   const [user, setUser] = useState<any>(null);
@@ -19,7 +20,7 @@ export default function DriverPortalPage() {
   const [myEntries, setMyEntries] = useState<any[]>([]);
   const [selectedEventId, setSelectedEventId] = useState("");
   const [selectedCarId, setSelectedCarId] = useState("");
-  const [compClass, setCompClass] = useState("4-Cyl Turbo");
+  const [compClass, setCompClass] = useState<string>(DYNO_COMPETITION_CLASSES[1]);
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [inspectEntryId, setInspectEntryId] = useState<string | null>(null);
@@ -231,12 +232,9 @@ export default function DriverPortalPage() {
           </select>
 
           <select value={compClass} onChange={(e) => setCompClass(e.target.value)} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-            <option value="4-Cyl Turbo">4-Cyl Turbo</option>
-            <option value="4-Cyl NA">4-Cyl NA</option>
-            <option value="6-Cyl Turbo">6-Cyl Turbo</option>
-            <option value="V8 NA / Forced">V8 NA / Forced</option>
-            <option value="AWD Street">AWD Street</option>
-            <option value="Diesel / TDI">Diesel / TDI</option>
+            {DYNO_COMPETITION_CLASSES.map((cls) => (
+              <option key={cls} value={cls}>{cls}</option>
+            ))}
           </select>
         </div>
 
