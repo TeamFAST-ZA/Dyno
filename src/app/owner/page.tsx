@@ -83,7 +83,7 @@ export default function OwnerControlPanel() {
   async function handleOwnerAuth(e: React.FormEvent) {
     e.preventDefault();
     if (isSignUp) {
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/owner` } });
       if (error) return alert(error.message);
       if (data.user) {
         await supabase.from("dyno_owners").insert([{

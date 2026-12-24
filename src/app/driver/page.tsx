@@ -65,7 +65,7 @@ export default function DriverPortalPage() {
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
     if (isSignUp) {
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/driver` } });
       if (error) return alert(error.message);
       if (data.user) {
         await supabase.from("drivers").insert([{ id: data.user.id, full_name: fullName || email.split("@")[0] }]);
