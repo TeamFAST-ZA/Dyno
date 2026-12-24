@@ -13,6 +13,15 @@ export default function OwnerControlPanel() {
   const [events, setEvents] = useState<any[]>([]);
   const [activeEventId, setActiveEventId] = useState<string>("");
   const [queueDateFilter, setQueueDateFilter] = useState<string>("ALL");
+  const [isEditingEvent, setIsEditingEvent] = useState(false);
+  const [editEventForm, setEditEventForm] = useState({
+    title: "",
+    venue_name: "",
+    event_date: "",
+    dyno_system_id: 1,
+    correction_factor: "SAE",
+    power_unit: "kW",
+  });
   const [entries, setEntries] = useState<any[]>([]);
 
   const [isSignUp, setIsSignUp] = useState(true);
@@ -104,6 +113,57 @@ export default function OwnerControlPanel() {
         setUser(data.user);
         loadOwnerData(data.user.id);
       }
+    }
+  }
+
+  function startEditingEvent() {
+    const current = events.find((ev) => ev.id === activeEventId);
+    if (!current) return;
+    setEditEventForm({
+      title: current.title || "",
+      venue_name: current.venue_name || "",
+      event_date: current.event_date || "",
+      dyno_system_id: current.dyno_system_id || 1,
+      correction_factor: current.correction_factor || "SAE",
+      power_unit: current.power_unit || "kW",
+    });
+    setIsEditingEvent(true);
+  }
+
+  async function handleUpdateEvent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeEventId) return;
+    const { data, error } = await supabase
+      .from("dyno_events")
+      .update(editEventForm)
+      .eq("id", activeEventId)
+      .select("*, dyno_systems(name)")
+      .single();
+
+    if (error) return alert(error.message);
+    if (data) {
+      setEvents(events.map((ev) => (ev.id === activeEventId ? data : ev)));
+      setIsEditingEvent(false);
+    }
+  }
+
+  async function handleDeleteEvent() {
+    if (!activeEventId) return;
+    const current = events.find((ev) => ev.id === activeEventId);
+    if (!confirm(`Delete "${current?.title}" and all its entries/runs? This cannot be undone.`)) return;
+
+    const { error } = await supabase.from("dyno_events").delete().eq("id", activeEventId);
+    if (error) return alert(error.message);
+
+    const remaining = events.filter((ev) => ev.id !== activeEventId);
+    setEvents(remaining);
+    setIsEditingEvent(false);
+    if (remaining.length > 0) {
+      setActiveEventId(remaining[0].id);
+      loadEntries(remaining[0].id);
+    } else {
+      setActiveEventId("");
+      setEntries([]);
     }
   }
 
@@ -253,14 +313,66 @@ export default function OwnerControlPanel() {
               <option value="ALL">All Dates</option>
               {Array.from(new Set(events.map((ev) => ev.event_date).filter(Boolean))).map((d) => (<option key={d} value={d}>{d}</option>))}
             </select>
-          <select value={activeEventId} onChange={(e) => { setActiveEventId(e.target.value); loadEntries(e.target.value); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+          <select value={activeEventId} onChange={(e) => { setActiveEventId(e.target.value); setIsEditingEvent(false); loadEntries(e.target.value); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
             {events.length === 0 && <option value="">No events created yet</option>}
             {events.filter((ev) => queueDateFilter === "ALL" || ev.event_date === queueDateFilter).map((ev) => (
               <option key={ev.id} value={ev.id}>{ev.event_date} — {ev.title} ({ev.dyno_systems?.name})</option>
             ))}
           </select>
+            {activeEventId && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => (isEditingEvent ? setIsEditingEvent(false) : startEditingEvent())}
+                  className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-amber-500/20 hover:text-amber-300 text-xs font-bold transition"
+                >
+                  {isEditingEvent ? "Cancel Edit" : "Edit Event"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteEvent}
+                  className="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-bold transition"
+                >
+                  Delete Event
+                </button>
+              </>
+            )}
           </div>
         </div>
+
+        {isEditingEvent && activeEventId && (
+          <form onSubmit={handleUpdateEvent} className="bg-zinc-950 border border-amber-500/40 p-4 rounded-xl space-y-3">
+            <p className="text-xs font-black uppercase text-amber-400">Edit Selected Event Details</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input required placeholder="Event Title" value={editEventForm.title} onChange={(e) => setEditEventForm({ ...editEventForm, title: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+              <input required type="date" value={editEventForm.event_date} onChange={(e) => setEditEventForm({ ...editEventForm, event_date: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+              <input required placeholder="Workshop / Venue Name" value={editEventForm.venue_name} onChange={(e) => setEditEventForm({ ...editEventForm, venue_name: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+              <select value={editEventForm.dyno_system_id} onChange={(e) => setEditEventForm({ ...editEventForm, dyno_system_id: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-sky-400 font-semibold">
+                {dynoSystems.map((sys) => (
+                  <option key={sys.id} value={sys.id}>{sys.name} — {sys.measurement_type}</option>
+                ))}
+              </select>
+              <select value={editEventForm.correction_factor} onChange={(e) => setEditEventForm({ ...editEventForm, correction_factor: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+                <option value="SAE">Correction: SAE</option>
+                <option value="DIN">Correction: DIN</option>
+                <option value="STD">Correction: STD</option>
+                <option value="Uncorrected">Uncorrected</option>
+              </select>
+              <select value={editEventForm.power_unit} onChange={(e) => setEditEventForm({ ...editEventForm, power_unit: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
+                <option value="kW">Power Unit: kW & Nm</option>
+                <option value="WHP">Power Unit: WHP & lb-ft</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setIsEditingEvent(false)} className="px-4 py-2 rounded-lg bg-zinc-800 text-xs font-bold">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black uppercase text-xs">
+                Save Corrections
+              </button>
+            </div>
+          </form>
+        )}
         <div className="space-y-4">
           {entries.length === 0 && <p className="text-xs text-zinc-500">No entries for this event yet.</p>}
           {entries.map((entry) => (
