@@ -1,4 +1,4 @@
-export const DYNO_COMPETITION_CLASSES = [
+export const CAR_COMPETITION_CLASSES = [
   "4-Cyl Naturally Aspirated (NA)",
   "4-Cyl Turbo (Stock Frame / OEM Turbo)",
   "4-Cyl Turbo (Big Turbo / Built)",
@@ -23,4 +23,24 @@ export const DYNO_COMPETITION_CLASSES = [
   "AWD Pro / Unlimited",
   "EV / Hybrid Performance",
   "Outlaw / Open Unlimited",
+] as const;
+
+export const MOTO_COMPETITION_CLASSES = [
+  "Moto: 125cc – 400cc Lightweight / Supersport",
+  "Moto: 600cc – 675cc Supersport (NA)",
+  "Moto: 750cc – 899cc Middleweight / Twin",
+  "Moto: 1000cc Superbike (Stock / Bolt-On)",
+  "Moto: 1000cc Superbike (Built / Flash / Full System)",
+  "Moto: 1100cc – 1400cc+ Hyperbike (Busa / ZX-14R / H2)",
+  "Moto: V-Twin / Cruiser / Bagger (NA)",
+  "Moto: V-Twin / Cruiser (Turbo / Supercharged)",
+  "Moto: Naked / Streetfighter Open",
+  "Moto: Turbo / Supercharged / Nitrous Unlimited",
+  "Moto: 2-Stroke / Classic / Cafe Racer",
+  "Moto: Electric Motorcycle",
+] as const;
+
+export const DYNO_COMPETITION_CLASSES = [
+  ...CAR_COMPETITION_CLASSES,
+  ...MOTO_COMPETITION_CLASSES,
 ] as const;

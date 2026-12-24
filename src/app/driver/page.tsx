@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import DriverGarage, { Car } from "@/components/DriverGarage";
 import DynoCurveChart from "@/components/DynoCurveChart";
 import { generateSampleCurve } from "@/lib/dynoCsv";
-import { DYNO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
+import { CAR_COMPETITION_CLASSES, DYNO_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
 
 export default function DriverPortalPage() {
   const [user, setUser] = useState<any>(null);
@@ -232,9 +232,16 @@ export default function DriverPortalPage() {
           </select>
 
           <select value={compClass} onChange={(e) => setCompClass(e.target.value)} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
-            {DYNO_COMPETITION_CLASSES.map((cls) => (
-              <option key={cls} value={cls}>{cls}</option>
-            ))}
+            <optgroup label="Car Classes">
+              {CAR_COMPETITION_CLASSES.map((cls) => (
+                <option key={cls} value={cls}>{cls}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Motorcycle Classes">
+              {MOTO_COMPETITION_CLASSES.map((cls) => (
+                <option key={cls} value={cls}>{cls}</option>
+              ))}
+            </optgroup>
           </select>
         </div>
 

@@ -103,6 +103,9 @@ export default function DriverGarage({
           <option value="RWD">RWD</option>
           <option value="FWD">FWD</option>
           <option value="AWD">AWD</option>
+          <option value="Chain (Moto)">Chain (Motorcycle)</option>
+          <option value="Belt (Moto)">Belt (Motorcycle)</option>
+          <option value="Shaft (Moto)">Shaft (Motorcycle)</option>
         </select>
         <select value={form.aspiration} onChange={(e) => setForm({ ...form, aspiration: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm">
           <option value="Turbo">Turbocharged</option>
