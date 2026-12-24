@@ -7,6 +7,12 @@ import { supabase } from "@/lib/supabase";
 import DynoCurveChart from "@/components/DynoCurveChart";
 import { generateSampleCurve } from "@/lib/dynoCsv";
 
+function isMotorcycle(entry: any): boolean {
+  const cls = String(entry?.competition_class || "");
+  const dt = String(entry?.driver_cars?.drivetrain || "");
+  return cls.startsWith("Moto:") || dt.includes("(Moto)");
+}
+
 function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = use(params);
   const router = useRouter();
@@ -14,6 +20,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
   const [eventInfo, setEventInfo] = useState<any>(null);
   const [allEvents, setAllEvents] = useState<any[]>([]);
   const [filterDate, setFilterDate] = useState<string>("ALL");
+  const [vehicleCategory, setVehicleCategory] = useState<"ALL" | "CARS" | "MOTO">("ALL");
   const [selectedClass, setSelectedClass] = useState<string>("ALL");
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 
@@ -27,7 +34,6 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
         .order("peak_power", { ascending: false }),
       supabase.from("dyno_events").select("id, title, venue_name, event_date").order("event_date", { ascending: false }),
     ]);
-
     if (ev) setEventInfo(ev);
     if (rows) setEntries(rows);
     if (evList) setAllEvents(evList);
@@ -35,47 +41,36 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
 
   useEffect(() => {
     fetchLiveBoard();
-
     const channel = supabase
       .channel(`live-dyno-${eventId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "dyno_entries", filter: `event_id=eq.${eventId}` },
-        () => fetchLiveBoard()
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "dyno_runs" },
-        () => fetchLiveBoard()
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "dyno_entries", filter: `event_id=eq.${eventId}` }, () => fetchLiveBoard())
+      .on("postgres_changes", { event: "*", schema: "public", table: "dyno_runs" }, () => fetchLiveBoard())
       .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return () => { supabase.removeChannel(channel); };
   }, [eventId]);
 
   const availableDates = ["ALL", ...Array.from(new Set(allEvents.map((e) => e.event_date).filter(Boolean)))];
   const filteredEvents = allEvents.filter((e) => filterDate === "ALL" || e.event_date === filterDate);
 
-  const unit = eventInfo?.power_unit || "kW";
-  const torqueUnit = unit === "WHP" ? "lb-ft" : "Nm";
-  const onRollersNow = entries.find((e) => e.status === "strapped" || e.status === "running");
-  const classes = ["ALL", ...Array.from(new Set(entries.map((e) => e.competition_class)))];
-  const filteredLeaderboard = entries.filter(
+  const categoryEntries = entries.filter((e) => {
+    if (vehicleCategory === "CARS") return !isMotorcycle(e);
+    if (vehicleCategory === "MOTO") return isMotorcycle(e);
+    return true;
+  });
+
+  const classes = ["ALL", ...Array.from(new Set(categoryEntries.map((e) => e.competition_class)))];
+  const filteredLeaderboard = categoryEntries.filter(
     (e) => e.peak_power > 0 && (selectedClass === "ALL" || e.competition_class === selectedClass)
   );
 
-  const spotlightEntry =
-    onRollersNow ||
-    entries.find((e) => e.id === selectedEntryId) ||
-    filteredLeaderboard[0] ||
-    null;
-
+  const unit = eventInfo?.power_unit || "kW";
+  const torqueUnit = unit === "WHP" ? "lb-ft" : "Nm";
+  const onRollersNow = entries.find((e) => e.status === "strapped" || e.status === "running");
+  const spotlightEntry = onRollersNow || filteredLeaderboard.find((e) => e.id === selectedEntryId) || filteredLeaderboard[0] || null;
   const spotlightCurve =
-    spotlightEntry?.curve_data && spotlightEntry.curve_data.length > 1
+    spotlightEntry?.curve_data?.length > 1
       ? spotlightEntry.curve_data
-      : spotlightEntry && spotlightEntry.peak_power > 0
+      : spotlightEntry?.peak_power > 0
       ? generateSampleCurve(Number(spotlightEntry.peak_power), Number(spotlightEntry.peak_torque))
       : [];
   return (
@@ -93,7 +88,6 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
         </span>
       </div>
 
-      {/* Spectator Date & Event Switcher */}
       <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-[10px] font-black uppercase text-zinc-400 mb-1">Filter Events by Date</label>
@@ -103,30 +97,18 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
               const nextDate = e.target.value;
               setFilterDate(nextDate);
               const matching = allEvents.filter((ev) => nextDate === "ALL" || ev.event_date === nextDate);
-              if (matching.length > 0 && !matching.some((m) => m.id === eventId)) {
-                router.push(`/live/${matching[0].id}`);
-              }
+              if (matching.length > 0 && !matching.some((m) => m.id === eventId)) router.push(`/live/${matching[0].id}`);
             }}
             className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-zinc-200"
           >
             <option value="ALL">All Event Dates ({allEvents.length})</option>
-            {availableDates.filter((d) => d !== "ALL").map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
+            {availableDates.filter((d) => d !== "ALL").map((d) => (<option key={d} value={d}>{d}</option>))}
           </select>
         </div>
         <div>
           <label className="block text-[10px] font-black uppercase text-zinc-400 mb-1">Switch Dyno Event</label>
-          <select
-            value={eventId}
-            onChange={(e) => router.push(`/live/${e.target.value}`)}
-            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-sky-400"
-          >
-            {filteredEvents.map((ev) => (
-              <option key={ev.id} value={ev.id}>
-                {ev.event_date} — {ev.title} ({ev.venue_name})
-              </option>
-            ))}
+          <select value={eventId} onChange={(e) => router.push(`/live/${e.target.value}`)} className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-sky-400">
+            {filteredEvents.map((ev) => (<option key={ev.id} value={ev.id}>{ev.event_date} — {ev.title} ({ev.venue_name})</option>))}
           </select>
         </div>
       </div>
@@ -136,20 +118,13 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               {onRollersNow?.id === spotlightEntry.id ? (
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">
-                  ● Live On The Dyno
-                </span>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">● Live On The Dyno</span>
               ) : (
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase">
-                  Telemetry Curve Spotlight (Tap any car below to inspect)
-                </span>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase">Telemetry Curve Spotlight (Tap any row below)</span>
               )}
-              <h2 className="text-3xl font-black mt-2">
-                {spotlightEntry.driver_cars?.make} {spotlightEntry.driver_cars?.model}
-              </h2>
+              <h2 className="text-3xl font-black mt-2">{spotlightEntry.driver_cars?.make} {spotlightEntry.driver_cars?.model}</h2>
               <p className="text-zinc-300 text-sm">
-                Driver: <strong className="text-white">{spotlightEntry.drivers?.full_name}</strong> • Class:{" "}
-                <span className="text-amber-400 font-bold">{spotlightEntry.competition_class}</span>
+                Driver: <strong className="text-white">{spotlightEntry.drivers?.full_name}</strong> • Class: <span className="text-amber-400 font-bold">{spotlightEntry.competition_class}</span>
               </p>
             </div>
             <div className="flex gap-4 text-center">
@@ -163,36 +138,62 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
               </div>
             </div>
           </div>
-
-          <DynoCurveChart
-            points={spotlightCurve}
-            powerUnit={unit}
-            torqueUnit={torqueUnit}
-            title={`${spotlightEntry.driver_cars?.make} ${spotlightEntry.driver_cars?.model} — Run #${spotlightEntry.run_number} Power & Torque Curve`}
-          />
+          <DynoCurveChart points={spotlightCurve} powerUnit={unit} torqueUnit={torqueUnit} title={`${spotlightEntry.driver_cars?.make} ${spotlightEntry.driver_cars?.model} — Run #${spotlightEntry.run_number} Power & Torque Curve`} />
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {classes.map((cls) => (
-          <button
-            key={cls}
-            onClick={() => setSelectedClass(cls)}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition ${
-              selectedClass === cls ? "bg-sky-500 text-zinc-950" : "bg-zinc-900 text-zinc-400 hover:text-white"
-            }`}
-          >
-            {cls}
-          </button>
-        ))}
+      <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">Leaderboard Division</span>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: "ALL", label: `All Vehicles (${entries.filter((e) => e.peak_power > 0).length})` },
+              { id: "CARS", label: `Motor Cars (${entries.filter((e) => e.peak_power > 0 && !isMotorcycle(e)).length})` },
+              { id: "MOTO", label: `Motorcycles (${entries.filter((e) => e.peak_power > 0 && isMotorcycle(e)).length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => { setVehicleCategory(tab.id as any); setSelectedClass("ALL"); }}
+                className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition ${
+                  vehicleCategory === tab.id ? "bg-amber-500 text-zinc-950" : "bg-zinc-950 text-zinc-300 border border-zinc-800 hover:border-amber-500/40"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="pt-2 border-t border-zinc-800 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-black uppercase text-zinc-500 mr-1">Class:</span>
+          {classes.map((cls) => (
+            <button
+              key={cls}
+              onClick={() => setSelectedClass(cls)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase transition ${
+                selectedClass === cls ? "bg-sky-500 text-zinc-950" : "bg-zinc-950 text-zinc-400 border border-zinc-800 hover:text-white"
+              }`}
+            >
+              {cls === "ALL" ? `All ${vehicleCategory === "CARS" ? "Car" : vehicleCategory === "MOTO" ? "Motorcycle" : ""} Classes` : cls}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="px-4 py-3 bg-zinc-950/70 border-b border-zinc-800 flex justify-between items-center">
+          <h3 className="text-sm font-black uppercase text-sky-400">
+            {selectedClass === "ALL"
+              ? `${vehicleCategory === "CARS" ? "Motor Cars" : vehicleCategory === "MOTO" ? "Motorcycles" : "Overall"} Standings`
+              : `${selectedClass} Leaderboard`}
+          </h3>
+          <span className="text-xs font-bold text-zinc-400">{filteredLeaderboard.length} Ranked</span>
+        </div>
+
         <table className="w-full text-left border-collapse">
           <thead className="bg-zinc-950 text-zinc-400 text-xs uppercase">
             <tr>
               <th className="p-4">Pos</th>
-              <th className="p-4">Driver</th>
+              <th className="p-4">Driver / Rider</th>
               <th className="p-4">Vehicle & Run History</th>
               <th className="p-4">Class</th>
               <th className="p-4 text-right">Best Power ({unit})</th>
@@ -203,18 +204,17 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
             {filteredLeaderboard.length === 0 && (
               <tr>
                 <td colSpan={6} className="p-6 text-center text-zinc-500 text-xs">
-                  Waiting for first official pull to be pushed live...
+                  No completed runs in this division/class yet.
                 </td>
               </tr>
             )}
             {filteredLeaderboard.map((row, idx) => {
               const runs = [...(row.dyno_runs || [])].sort((a, b) => a.run_number - b.run_number);
-              const isSelected = spotlightEntry?.id === row.id;
               return (
                 <tr
                   key={row.id}
                   onClick={() => setSelectedEntryId(row.id)}
-                  className={`cursor-pointer transition ${isSelected ? "bg-sky-500/10" : "hover:bg-zinc-800/40"}`}
+                  className={`cursor-pointer transition ${spotlightEntry?.id === row.id ? "bg-sky-500/10" : "hover:bg-zinc-800/40"}`}
                 >
                   <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
                   <td className="p-4 font-bold">{row.drivers?.full_name}</td>
