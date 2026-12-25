@@ -241,6 +241,18 @@ export default function OwnerControlPanel() {
 
   async function handleCreateEvent(e: React.FormEvent) {
     e.preventDefault();
+    if (!ownerProfile && user) {
+      const { data: createdOwner } = await supabase
+        .from("dyno_owners")
+        .upsert([{
+          id: user.id,
+          workshop_name: newEvent.venue_name || "Dyno Workshop",
+          contact_name: user.email?.split("@")[0] || "Operator",
+        }])
+        .select()
+        .single();
+      if (createdOwner) setOwnerProfile(createdOwner);
+    }
     const { data, error } = await supabase
       .from("dyno_events")
       .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, owner_id: user.id, is_live: true }])
