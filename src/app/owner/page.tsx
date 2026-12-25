@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { CurvePoint, generateSampleCurve, parseDynoCsv } from "@/lib/dynoCsv";
 import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
+import DynoFolderWatcher from "@/components/DynoFolderWatcher";
 
 export default function OwnerControlPanel() {
   const [user, setUser] = useState<any>(null);
@@ -452,6 +453,8 @@ export default function OwnerControlPanel() {
             </div>
           </form>
         )}
+        <DynoFolderWatcher entries={entries} onAutoLogRun={logRun} />
+
         <div className="space-y-4">
           {entries.length === 0 && <p className="text-xs text-zinc-500">No entries for this event yet.</p>}
           {entries.map((entry) => (
