@@ -80,9 +80,16 @@ export default function ClassPodiumCards({
                 <p className="text-lg font-black uppercase tracking-tight text-white leading-snug">
                   {row.driver_cars?.make} {row.driver_cars?.model}
                 </p>
-                <p className="text-xs font-semibold text-zinc-300 mt-0.5">
-                  {row.drivers?.full_name}
-                </p>
+                <div className="flex items-center gap-2 mt-1.5">
+                  {row.drivers?.avatar_url ? (
+                    <img src={row.drivers.avatar_url} alt={row.drivers?.full_name} className="w-6 h-6 rounded-full object-cover border border-zinc-700" />
+                  ) : (
+                    <div className="w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] font-black text-zinc-300">
+                      {(row.drivers?.full_name || "D").charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <p className="text-xs font-semibold text-zinc-300">{row.drivers?.full_name}</p>
+                </div>
                 <p className="text-[11px] text-zinc-400 mt-1 truncate">
                   {row.competition_class}
                 </p>

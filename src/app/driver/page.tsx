@@ -24,6 +24,8 @@ export default function DriverPortalPage() {
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [inspectEntryId, setInspectEntryId] = useState<string | null>(null);
+  const [driverProfile, setDriverProfile] = useState<any>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [historyDateFilter, setHistoryDateFilter] = useState<string>("ALL");
   const [historyEventFilter, setHistoryEventFilter] = useState<string>("ALL");
 
@@ -37,7 +39,8 @@ export default function DriverPortalPage() {
   }, []);
 
   async function loadDriverData(uid: string) {
-    const [{ data: carRows }, { data: eventRows }, { data: entryRows }] = await Promise.all([
+    const [{ data: profileRow }, { data: carRows }, { data: eventRows }, { data: entryRows }] = await Promise.all([
+      supabase.from("drivers").select("*").eq("id", uid).maybeSingle(),
       supabase.from("driver_cars").select("*").eq("driver_id", uid).order("created_at", { ascending: false }),
       supabase.from("dyno_events").select("*, dyno_systems(name)").order("event_date", { ascending: false }),
       supabase
@@ -47,6 +50,7 @@ export default function DriverPortalPage() {
         .order("created_at", { ascending: false }),
     ]);
 
+    if (profileRow) setDriverProfile(profileRow);
     if (carRows) {
       setCars(carRows);
       const firstActive = carRows.find((c) => !c.is_archived);
@@ -64,6 +68,39 @@ export default function DriverPortalPage() {
       const firstWithPower = entryRows.find((e) => e.peak_power > 0);
       if (firstWithPower && !inspectEntryId) setInspectEntryId(firstWithPower.id);
     }
+  }
+
+  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setUploadingAvatar(true);
+
+    const ext = file.name.split(".").pop() || "jpg";
+    const filePath = `${user.id}-${Date.now()}.${ext}`;
+
+    const { error: upErr } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (upErr) {
+      setUploadingAvatar(false);
+      return alert(`Upload failed: ${upErr.message}`);
+    }
+
+    const { data: pub } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const avatarUrl = pub.publicUrl;
+
+    const { error: dbErr } = await supabase
+      .from("drivers")
+      .upsert([{
+        id: user.id,
+        full_name: driverProfile?.full_name || user.email.split("@")[0],
+        avatar_url: avatarUrl,
+      }]);
+
+    setUploadingAvatar(false);
+    if (dbErr) return alert(dbErr.message);
+    setDriverProfile((prev: any) => ({ ...prev, avatar_url: avatarUrl }));
   }
 
   async function handleAuth(e: React.FormEvent) {
@@ -179,10 +216,29 @@ export default function DriverPortalPage() {
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-6 max-w-5xl mx-auto space-y-8">
       <div className="flex flex-wrap justify-between items-center gap-4">
-        <div>
-          <Link href="/" className="text-xs text-zinc-400 hover:text-white">← Home</Link>
-          <h1 className="text-3xl font-black uppercase">Competitor Performance Portal</h1>
-          <p className="text-xs text-zinc-400">{user.email} • {myEntries.length} Event Entries • {totalPullsCount} Logged Pulls</p>
+        <div className="flex items-center gap-4">
+          <label className="relative group cursor-pointer shrink-0">
+            {driverProfile?.avatar_url ? (
+              <img
+                src={driverProfile.avatar_url}
+                alt="Competitor Profile"
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-red-500/70 shadow-lg"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-zinc-900 border-2 border-dashed border-zinc-700 group-hover:border-red-500 flex flex-col items-center justify-center text-[10px] font-black uppercase text-zinc-400">
+                <span>+ Photo</span>
+              </div>
+            )}
+            <span className="absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[9px] font-black uppercase shadow">
+              {uploadingAvatar ? "..." : "Edit"}
+            </span>
+            <input type="file" accept="image/*" onChange={handleAvatarUpload} disabled={uploadingAvatar} className="hidden" />
+          </label>
+          <div>
+            <Link href="/" className="text-xs text-zinc-400 hover:text-white">← Home</Link>
+            <h1 className="text-3xl font-black uppercase">Competitor Performance Portal</h1>
+          <p className="text-xs text-zinc-400">{driverProfile?.full_name || user.email} • {myEntries.length} Event Entries • {totalPullsCount} Logged Pulls</p>
+          </div>
         </div>
         <button onClick={() => supabase.auth.signOut().then(() => setUser(null))} className="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold hover:bg-zinc-800">
           Sign Out

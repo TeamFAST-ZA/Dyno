@@ -30,7 +30,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
       supabase.from("dyno_events").select("*, dyno_systems(name)").eq("id", eventId).single(),
       supabase
         .from("dyno_entries")
-        .select("*, drivers(full_name, nickname), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque, curve_data)")
+        .select("*, drivers(full_name, nickname, avatar_url), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque, curve_data)")
         .eq("event_id", eventId)
         .order("peak_power", { ascending: false }),
       supabase.from("dyno_events").select("id, title, venue_name, event_date").order("event_date", { ascending: false }),
@@ -218,7 +218,18 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
                   className={`cursor-pointer transition ${spotlightEntry?.id === row.id ? "bg-red-600/10" : "hover:bg-zinc-800/40"}`}
                 >
                   <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
-                  <td className="p-4 font-bold">{row.drivers?.full_name}</td>
+                  <td className="p-4 font-bold">
+                    <div className="flex items-center gap-2.5">
+                      {row.drivers?.avatar_url ? (
+                        <img src={row.drivers.avatar_url} alt={row.drivers?.full_name} className="w-8 h-8 rounded-full object-cover border border-zinc-700 shrink-0" />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-black text-zinc-400 shrink-0">
+                          {(row.drivers?.full_name || "D").charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <span>{row.drivers?.full_name}</span>
+                    </div>
+                  </td>
                   <td className="p-4 space-y-1">
                     <span className="font-semibold block">{row.driver_cars?.make} {row.driver_cars?.model}</span>
                     <span className="block text-xs text-zinc-400">{row.driver_cars?.drivetrain} • {row.driver_cars?.aspiration}</span>
