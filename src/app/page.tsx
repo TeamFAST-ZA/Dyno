@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
+import HeroTelemetryVisual from "@/components/HeroTelemetryVisual";
 
 function EventQrCode({ url, title }: { url: string; title: string }) {
   const [dataUrl, setDataUrl] = useState<string>("");
@@ -51,20 +52,21 @@ export default function HomePage() {
       ev.dyno_systems?.name?.toLowerCase().includes(q);
     return matchDate && matchText;
   });
+
   return (
     <div className="relative min-h-screen overflow-hidden">
+      {/* Full-Screen Motorsport Track & Pit-Lane Photo Backdrop */}
       <div className="pointer-events-none fixed inset-0 -z-10">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20 scale-105"
-          style={{
-            backgroundImage:
-              "url('https://unsplash.com')",
-          }}
+        <img
+          src="https://pexels.com"
+          alt="Motorsport Background"
+          className="w-full h-full object-cover object-center opacity-20"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/75 via-zinc-950/90 to-zinc-950" />
+        <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/70 via-zinc-950/90 to-zinc-950" />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-12">
+        {/* Broadcast Hero Section */}
         <section className="relative overflow-hidden rounded-3xl border border-zinc-800/90 bg-zinc-950/85 backdrop-blur-xl shadow-2xl">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-7 p-8 md:p-12 space-y-5 flex flex-col justify-center">
@@ -94,37 +96,13 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-0.5 bg-zinc-800/60 min-h-[260px]">
-              <div className="relative overflow-hidden min-h-[160px] group">
-                <img
-                  src="/car-hero.svg"
-                  alt="Performance Turbo Car"
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
-                <div className="absolute bottom-3 left-4 right-4">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-sky-400 block">Car Division</span>
-                  <span className="text-xs font-bold text-white">AWD • RWD • FWD • Turbo & V8</span>
-                </div>
-              </div>
-
-              <div className="relative overflow-hidden min-h-[160px] group">
-                <img
-                  src="/moto-hero.svg"
-                  alt="Superbike Motorcycle"
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
-                <div className="absolute bottom-3 left-4 right-4">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">Motorcycle Division</span>
-                  <span className="text-xs font-bold text-white">600cc • 1000cc Superbike • Hyperbike</span>
-                </div>
-              </div>
-            </div>
+            <HeroTelemetryVisual />
           </div>
         </section>
+
+        {/* Live & Upcoming Shootouts Lobby */}
         <section className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950/80 backdrop-blur-md p-5 rounded-2xl border border-zinc-800/80">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950/85 backdrop-blur-md p-5 rounded-2xl border border-zinc-800/80">
             <div>
               <h2 className="text-2xl font-black uppercase tracking-wide">Dyno Shootouts & Live Leaderboards</h2>
               <p className="text-xs text-zinc-400">Select an event or scan a pit-lane QR pass on your phone for live telemetry</p>
