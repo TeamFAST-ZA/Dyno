@@ -23,8 +23,8 @@ export default function DynoFolderWatcher({
   const [targetEntryId, setTargetEntryId] = useState<string>("");
   const [lastSyncLog, setLastSyncLog] = useState<string>("No folder linked yet.");
   const processedFilesRef = useRef<Set<string>>(new Set());
+  const fallbackInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Automatically default target vehicle to whichever car/bike is currently staged or running on the dyno
   const activeDynoVehicle =
     entries.find((e) => e.status === "running" || e.status === "strapped") ||
     entries.find((e) => e.id === targetEntryId) ||
@@ -36,15 +36,54 @@ export default function DynoFolderWatcher({
     }
   }, [activeDynoVehicle?.id]);
 
+  async function processCsvFile(file: File) {
+    const target =
+      entries.find((e) => e.status === "running" || e.status === "strapped") ||
+      entries.find((e) => e.id === targetEntryId);
+
+    if (!target) {
+      setLastSyncLog(`Detected ${file.name}, but no vehicle is selected in the queue.`);
+      return;
+    }
+
+    const text = await file.text();
+    const parsed = parseDynoCsv(text);
+
+    if (parsed.points.length < 2 || parsed.peakPower <= 0) {
+      setLastSyncLog(`Skipped ${file.name} (could not read RPM/Power columns).`);
+      return;
+    }
+
+    const existingRuns = target.dyno_runs || [];
+    const nextRun =
+      existingRuns.length > 0
+        ? Math.max(...existingRuns.map((r: any) => Number(r.run_number))) + 1
+        : 1;
+
+    await onAutoLogRun(
+      target.id,
+      nextRun,
+      parsed.peakPower,
+      parsed.peakTorque,
+      "completed",
+      parsed.points
+    );
+
+    setLastSyncLog(
+      `SYNCED: ${file.name} → ${target.driver_cars?.make} ${target.driver_cars?.model} (Run #${nextRun}: ${parsed.peakPower} / ${parsed.peakTorque})`
+    );
+  }
+
   async function handleSelectFolder() {
+    const picker = (window as any).showDirectoryPicker;
+    if (!picker) {
+      // Safari / Firefox fallback: trigger folder/multi-file picker directly
+      fallbackInputRef.current?.click();
+      return;
+    }
+
     try {
-      const picker = (window as any).showDirectoryPicker;
-      if (!picker) {
-        alert("Folder Auto-Sync requires Google Chrome or Microsoft Edge on the dyno PC.");
-        return;
-      }
       const handle = await picker({ mode: "read" });
-      // Snapshot existing files on initial connect so old historical runs aren't re-imported
       const initialFiles = new Set<string>();
       for await (const [name, entry] of handle.entries()) {
         if (entry.kind === "file" && /\.(csv|txt)$/i.test(name)) {
@@ -56,12 +95,30 @@ export default function DynoFolderWatcher({
       setDirHandle(handle);
       setFolderName(handle.name);
       setWatching(true);
-      setLastSyncLog(`Watching "${handle.name}" (${initialFiles.size} existing files ignored). Ready for next pull...`);
+      setLastSyncLog(`Live watching "${handle.name}" (${initialFiles.size} older files skipped). Ready for next pull...`);
     } catch (err: any) {
       if (err?.name !== "AbortError") {
-        alert(err?.message || "Could not open folder.");
+        fallbackInputRef.current?.click();
       }
     }
+  }
+
+  async function handleFallbackFolderFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []).filter((f) => /\.(csv|txt)$/i.test(f.name));
+    if (files.length === 0) {
+      setLastSyncLog("No .csv or .txt dyno run files found in selection.");
+      return;
+    }
+    // Sort oldest -> newest so Run #1, #2, #3 import in chronological order
+    files.sort((a, b) => a.lastModified - b.lastModified);
+    const firstPath = (files[0] as any).webkitRelativePath || "";
+    const pickedFolder = firstPath.includes("/") ? firstPath.split("/")[0] : `${files.length} file(s)`;
+    setFolderName(pickedFolder);
+
+    for (const file of files) {
+      await processCsvFile(file);
+    }
+    e.target.value = "";
   }
 
   useEffect(() => {
@@ -71,48 +128,12 @@ export default function DynoFolderWatcher({
       try {
         for await (const [name, handle] of dirHandle.entries()) {
           if (handle.kind !== "file" || !/\.(csv|txt)$/i.test(name)) continue;
-
           const file = await handle.getFile();
           const fileKey = `${name}:${file.lastModified}`;
           if (processedFilesRef.current.has(fileKey)) continue;
 
           processedFilesRef.current.add(fileKey);
-
-          const target =
-            entries.find((e) => e.status === "running" || e.status === "strapped") ||
-            entries.find((e) => e.id === targetEntryId);
-
-          if (!target) {
-            setLastSyncLog(`Detected ${name}, but no vehicle is staged on the dyno.`);
-            continue;
-          }
-
-          const text = await file.text();
-          const parsed = parseDynoCsv(text);
-
-          if (parsed.points.length < 2 || parsed.peakPower <= 0) {
-            setLastSyncLog(`Skipped ${name} (could not read RPM/Power columns).`);
-            continue;
-          }
-
-          const existingRuns = target.dyno_runs || [];
-          const nextRun =
-            existingRuns.length > 0
-              ? Math.max(...existingRuns.map((r: any) => Number(r.run_number))) + 1
-              : 1;
-
-          await onAutoLogRun(
-            target.id,
-            nextRun,
-            parsed.peakPower,
-            parsed.peakTorque,
-            "completed",
-            parsed.points
-          );
-
-          setLastSyncLog(
-            `AUTO-PUSHED: ${name} → ${target.driver_cars?.make} ${target.driver_cars?.model} (Run #${nextRun}: ${parsed.peakPower} / ${parsed.peakTorque})`
-          );
+          await processCsvFile(file);
         }
       } catch (err: any) {
         setLastSyncLog(`Folder read error: ${err?.message || "Permission lost"}`);
@@ -120,10 +141,19 @@ export default function DynoFolderWatcher({
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [watching, dirHandle, entries, targetEntryId, onAutoLogRun]);
+  }, [watching, dirHandle, entries, targetEntryId]);
 
   return (
     <div className="bg-zinc-950 border border-red-500/30 rounded-2xl p-5 space-y-4">
+      <input
+        ref={fallbackInputRef}
+        type="file"
+        multiple
+        accept=".csv,.txt"
+        onChange={handleFallbackFolderFiles}
+        className="hidden"
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -133,7 +163,7 @@ export default function DynoFolderWatcher({
             </h3>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Link the local folder where your dyno software saves run files to auto-populate the leaderboard after every pull.
+            Live continuous watching in Chrome/Edge on dyno PCs, or instant batch folder import in Safari.
           </p>
         </div>
 
@@ -152,7 +182,7 @@ export default function DynoFolderWatcher({
             onClick={handleSelectFolder}
             className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black uppercase text-xs tracking-wider shadow-md shadow-red-600/20 transition"
           >
-            {folderName ? `Folder: ${folderName} (Change)` : "Link Dyno Export Folder"}
+            {folderName ? `Linked: ${folderName}` : "Link Dyno Export Folder"}
           </button>
         </div>
       </div>
