@@ -14,6 +14,7 @@ export default function OwnerControlPanel() {
   const [activeEventId, setActiveEventId] = useState<string>("");
   const [queueDateFilter, setQueueDateFilter] = useState<string>("ALL");
   const [isEditingEvent, setIsEditingEvent] = useState(false);
+  const [refundingEvent, setRefundingEvent] = useState(false);
   const [editEventForm, setEditEventForm] = useState({
     title: "",
     venue_name: "",
@@ -150,6 +151,66 @@ export default function OwnerControlPanel() {
     if (data) {
       setEvents(events.map((ev) => (ev.id === activeEventId ? data : ev)));
       setIsEditingEvent(false);
+    }
+  }
+
+  async function handleCancelAndRefundEvent() {
+    if (!activeEventId) return;
+    const current = events.find((ev) => ev.id === activeEventId);
+    const paidEntries = entries.filter((e) => e.payment_status === "paid" && e.paystack_reference);
+    const uniqueRefs = Array.from(new Set(paidEntries.map((e) => e.paystack_reference)));
+
+    if (!confirm(`Cancel "${current?.title}" and automatically refund ${uniqueRefs.length} paid Paystack transaction(s)?`)) return;
+
+    setRefundingEvent(true);
+    let refundedRefs: string[] = [];
+    let failedRefs: any[] = [];
+
+    if (uniqueRefs.length > 0) {
+      const res = await fetch("/api/paystack/refund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ references: uniqueRefs }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRefundingEvent(false);
+        return alert(`Paystack Refund Error: ${data.error || "Unknown error"}`);
+      }
+      refundedRefs = data.refundedRefs || [];
+      failedRefs = data.failedRefs || [];
+    }
+
+    if (refundedRefs.length > 0) {
+      await supabase
+        .from("dyno_entries")
+        .update({ payment_status: "refunded", status: "cancelled" })
+        .in("paystack_reference", refundedRefs);
+    }
+
+    await supabase
+      .from("dyno_entries")
+      .update({ status: "cancelled" })
+      .eq("event_id", activeEventId)
+      .neq("payment_status", "refunded");
+
+    const { data: updatedEv } = await supabase
+      .from("dyno_events")
+      .update({ status: "cancelled", is_live: false })
+      .eq("id", activeEventId)
+      .select("*, dyno_systems(name)")
+      .single();
+
+    setRefundingEvent(false);
+    if (updatedEv) {
+      setEvents(events.map((ev) => (ev.id === activeEventId ? updatedEv : ev)));
+    }
+    loadEntries(activeEventId);
+
+    if (failedRefs.length > 0) {
+      alert(`Event cancelled. ${refundedRefs.length} refund(s) succeeded, ${failedRefs.length} failed (e.g. insufficient Paystack balance): ${failedRefs.map((f) => f.reason).join(", ")}`);
+    } else {
+      alert(`Event cancelled and ${refundedRefs.length} Paystack transaction(s) refunded automatically.`);
     }
   }
 
@@ -338,6 +399,14 @@ export default function OwnerControlPanel() {
                 </button>
                 <button
                   type="button"
+                  disabled={refundingEvent}
+                  onClick={handleCancelAndRefundEvent}
+                  className="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 border border-amber-500/40 text-xs font-bold transition"
+                >
+                  {refundingEvent ? "Refunding..." : "Cancel & Refund"}
+                </button>
+                <button
+                  type="button"
                   onClick={handleDeleteEvent}
                   className="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-bold transition"
                 >
@@ -464,7 +533,7 @@ function EntryControlRow({
           <p className="text-xs text-zinc-400">
             {entry.drivers?.full_name} • <span className="text-amber-400">{entry.competition_class}</span> •{" "}
             <span className={entry.payment_status === "paid" ? "text-emerald-400 font-bold" : entry.payment_status === "pending" ? "text-red-400 font-bold" : "text-zinc-400"}>
-              {entry.payment_status === "paid" ? `PAID (R${entry.entry_fee})` : entry.payment_status === "pending" ? `UNPAID (R${entry.entry_fee})` : "FREE ENTRY"}
+              {entry.payment_status === "paid" ? `PAID (R${entry.entry_fee})` : entry.payment_status === "refunded" ? `REFUNDED (R${entry.entry_fee})` : entry.payment_status === "pending" ? `UNPAID (R${entry.entry_fee})` : "FREE ENTRY"}
             </span>
           </p>
         </div>

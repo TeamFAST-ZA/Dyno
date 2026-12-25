@@ -379,7 +379,7 @@ function DriverPortalContent() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className={`px-2.5 py-0.5 rounded text-[10px] font-black uppercase ${ent.payment_status === "paid" ? "bg-emerald-500/15 text-emerald-400" : ent.payment_status === "pending" ? "bg-red-500/15 text-red-400" : "bg-zinc-800 text-zinc-400"}`}>
-                      {ent.payment_status === "paid" ? `Paid R${ent.entry_fee}` : ent.payment_status === "pending" ? `Pending R${ent.entry_fee}` : "Free"}
+                      {ent.payment_status === "paid" ? `Paid R${ent.entry_fee}` : ent.payment_status === "refunded" ? `Refunded R${ent.entry_fee}` : ent.payment_status === "pending" ? `Pending R${ent.entry_fee}` : "Free"}
                     </span>
                     {ent.peak_power > 0 && <span className="font-black text-red-400 text-sm">{ent.peak_power} {ent.dyno_events?.power_unit || "kW"}</span>}
                   </div>

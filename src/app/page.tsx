@@ -161,7 +161,7 @@ export default function HomePage() {
                         href={`/live/${ev.id}`}
                         className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-xs px-5 py-3 rounded-xl shadow-md shadow-red-600/15 transition"
                       >
-                        Launch Live Performance →
+                        Launch {ev.status === "cancelled" ? "Event Cancelled" : "Live Standings"} →
                       </Link>
                     </div>
                   </div>
