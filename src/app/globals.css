@@ -8,13 +8,29 @@ html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  background-color: #07080a;
+  background-color: #060709;
   color: #f4f4f5;
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.08), transparent 48%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-  background-size: 100% 100%, 36px 36px, 36px 36px;
+    radial-gradient(ellipse 80% 45% at 50% -5%, rgba(220, 38, 38, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 35% at 85% 15%, rgba(245, 158, 11, 0.05), transparent 55%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+.luxury-card {
+  background: linear-gradient(165deg, rgba(24, 24, 29, 0.88) 0%, rgba(10, 11, 14, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 20px 50px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.luxury-card:hover {
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow:
+    0 24px 60px -15px rgba(220, 38, 38, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
 }
 
 .performance-num,

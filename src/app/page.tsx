@@ -55,7 +55,7 @@ export default function HomePage() {
   });
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-12">
-      <section className="relative overflow-hidden rounded-3xl border border-zinc-800/90 bg-zinc-950/90 backdrop-blur-xl shadow-2xl">
+      <section className="relative overflow-hidden rounded-3xl luxury-card backdrop-blur-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-7 p-5 sm:p-8 md:p-12 space-y-4 sm:space-y-5 flex flex-col justify-center">
             <div className="inline-flex w-fit items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/15 border border-red-500/30 text-red-400 text-xs font-black uppercase tracking-widest">
@@ -88,9 +88,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="relative isolate space-y-6 pb-28">
+      <section className="relative isolate space-y-6 pb-16">
         <LuxuryCarBackdrop />
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950/85 backdrop-blur-md p-5 rounded-2xl border border-zinc-800/80">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 luxury-card backdrop-blur-xl p-5 sm:p-6 rounded-2xl">
           <div>
             <h2 className="text-2xl font-black uppercase tracking-wide">Dyno Shootouts & Live Leaderboards</h2>
             <p className="text-xs text-zinc-400">Select an event or scan a pit-lane QR pass on your phone for live performance</p>
@@ -166,7 +166,7 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  <div className="bg-zinc-950 border border-zinc-800/90 p-3.5 rounded-2xl text-center space-y-1.5 shrink-0">
+                  <div className="relative bg-zinc-950/95 border border-white/10 p-4 rounded-2xl text-center space-y-2 shrink-0 shadow-inner">
                     <EventQrCode url={liveUrl} title={ev.title} />
                     <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
                       Pit-Pass QR Scan
