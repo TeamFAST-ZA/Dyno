@@ -5,6 +5,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
 import HeroTelemetryVisual from "@/components/HeroTelemetryVisual";
+import LuxuryCarBackdrop from "@/components/LuxuryCarBackdrop";
 
 function EventQrCode({ url, title }: { url: string; title: string }) {
   const [dataUrl, setDataUrl] = useState<string>("");
@@ -87,7 +88,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="space-y-6">
+      <section className="relative space-y-6 pb-20">
+        <LuxuryCarBackdrop />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950/85 backdrop-blur-md p-5 rounded-2xl border border-zinc-800/80">
           <div>
             <h2 className="text-2xl font-black uppercase tracking-wide">Dyno Shootouts & Live Leaderboards</h2>
