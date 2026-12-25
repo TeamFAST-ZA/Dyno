@@ -89,6 +89,8 @@ export default function DriverGarage({
     let photoUrl: string | null = null;
     if (newPhotoFile) photoUrl = await uploadVehiclePhoto(newPhotoFile, "new");
 
+    await supabase.from("drivers").upsert([{ id: driverId, full_name: "Competitor" }], { onConflict: "id", ignoreDuplicates: true });
+
     const { data, error } = await supabase
       .from("driver_cars")
       .insert([{ ...form, driver_id: driverId, car_photo_url: photoUrl, is_archived: false }])
