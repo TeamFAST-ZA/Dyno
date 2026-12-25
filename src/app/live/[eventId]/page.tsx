@@ -30,7 +30,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
       supabase.from("dyno_events").select("*, dyno_systems(name)").eq("id", eventId).single(),
       supabase
         .from("dyno_entries")
-        .select("*, drivers(full_name, nickname, avatar_url), driver_cars(make, model, engine_code, drivetrain, aspiration), dyno_runs(run_number, power, torque, curve_data)")
+        .select("*, drivers(full_name, nickname, avatar_url), driver_cars(make, model, engine_code, drivetrain, aspiration, car_photo_url), dyno_runs(run_number, power, torque, curve_data)")
         .eq("event_id", eventId)
         .order("peak_power", { ascending: false }),
       supabase.from("dyno_events").select("id, title, venue_name, event_date").order("event_date", { ascending: false }),
@@ -231,8 +231,15 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
                     </div>
                   </td>
                   <td className="p-4 space-y-1">
-                    <span className="font-semibold block">{row.driver_cars?.make} {row.driver_cars?.model}</span>
+                    <div className="flex items-center gap-3">
+                      {row.driver_cars?.car_photo_url && (
+                        <img src={row.driver_cars.car_photo_url} alt={row.driver_cars?.model} className="w-14 h-10 rounded-lg object-cover border border-zinc-700 shrink-0" />
+                      )}
+                      <div>
+                        <span className="font-semibold block">{row.driver_cars?.make} {row.driver_cars?.model}</span>
                     <span className="block text-xs text-zinc-400">{row.driver_cars?.drivetrain} • {row.driver_cars?.aspiration}</span>
+                      </div>
+                    </div>
                     {runs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {runs.map((r: any) => (

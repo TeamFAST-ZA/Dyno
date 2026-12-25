@@ -76,6 +76,14 @@ export default function ClassPodiumCards({
                 </span>
               </div>
 
+              {row.driver_cars?.car_photo_url && (
+                <img
+                  src={row.driver_cars.car_photo_url}
+                  alt={row.driver_cars?.model}
+                  className="w-full h-32 object-cover rounded-xl border border-zinc-800"
+                />
+              )}
+
               <div>
                 <p className="text-lg font-black uppercase tracking-tight text-white leading-snug">
                   {row.driver_cars?.make} {row.driver_cars?.model}
