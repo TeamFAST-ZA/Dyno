@@ -264,13 +264,13 @@ export default function OwnerControlPanel() {
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <Link href="/" className="text-xs text-zinc-400 hover:text-white">← Home</Link>
-          <h1 className="text-3xl font-black uppercase">{ownerProfile?.workshop_name || "Dyno Bay Control Center"}</h1>
+          <h1 className="text-3xl font-black uppercase">{ownerProfile?.workshop_name || "Dyno Bay Operations Console"}</h1>
           <p className="text-xs text-zinc-400">{ownerProfile?.city ? `${ownerProfile.city} • ` : ""}{user.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {activeEventId && (
             <Link href={`/live/${activeEventId}`} target="_blank" className="bg-red-600 hover:bg-red-500 text-white font-black uppercase text-xs px-4 py-2.5 rounded-xl">
-              Launch Live Spectator Screen ↗
+              Open Broadcast Leaderboard ↗
             </Link>
           )}
           <button onClick={() => supabase.auth.signOut().then(() => { setUser(null); setOwnerProfile(null); })} className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold hover:bg-zinc-800">
@@ -280,7 +280,7 @@ export default function OwnerControlPanel() {
       </div>
 
       <form onSubmit={handleCreateEvent} className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
-        <h2 className="text-lg font-black uppercase text-amber-400">Create New Dyno Event</h2>
+        <h2 className="text-lg font-black uppercase text-amber-400">Schedule New Dyno Event</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input required placeholder="Event Title (e.g. Saturday Night Dyno Shootout)" value={newEvent.title} onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <input required type="date" value={newEvent.event_date} onChange={(e) => setNewEvent({ ...newEvent, event_date: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
@@ -301,13 +301,13 @@ export default function OwnerControlPanel() {
             <option value="WHP">Power Unit: WHP & lb-ft</option>
           </select>
           <button type="submit" className="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-2">
-            + Publish Dyno Event
+            Publish Official Event
           </button>
         </div>
       </form>
       <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-black uppercase">Live Dyno Bay Queue & CSV Pull Uploader</h2>
+          <h2 className="text-lg font-black uppercase">Active Bay Queue & Telemetry Upload</h2>
           <div className="flex flex-wrap gap-2">
             <select value={queueDateFilter} onChange={(e) => { const d = e.target.value; setQueueDateFilter(d); const f = events.filter((ev) => d === "ALL" || ev.event_date === d); if (f.length > 0) { setActiveEventId(f[0].id); loadEntries(f[0].id); } }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold">
               <option value="ALL">All Dates</option>
@@ -490,8 +490,8 @@ function EntryControlRow({
           className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold uppercase"
         >
           <option value="registered">Registered</option>
-          <option value="strapped">Strapped (On Rollers)</option>
-          <option value="running">Running Pull</option>
+          <option value="strapped">On Dynamometer (Staged)</option>
+          <option value="running">Pull In Progress</option>
           <option value="completed">Completed</option>
         </select>
         </div>

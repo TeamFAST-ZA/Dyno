@@ -84,7 +84,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
           </p>
         </div>
         <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
-          ● REALTIME TELEMETRY ACTIVE
+          ● LIVE TELEMETRY FEED
         </span>
       </div>
 
@@ -118,9 +118,9 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               {onRollersNow?.id === spotlightEntry.id ? (
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">● Live On The Dyno</span>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">● Active On Dynamometer</span>
               ) : (
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase">Telemetry Curve Spotlight (Tap any row below)</span>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase">Telemetry Trace Analysis (Select a competitor row to inspect)</span>
               )}
               <h2 className="text-3xl font-black mt-2">{spotlightEntry.driver_cars?.make} {spotlightEntry.driver_cars?.model}</h2>
               <p className="text-zinc-300 text-sm">

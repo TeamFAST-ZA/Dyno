@@ -97,7 +97,7 @@ export default function DriverGarage({
   return (
     <div className="space-y-6 bg-zinc-900 text-zinc-100 p-6 rounded-2xl border border-zinc-800">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-black uppercase tracking-wide">Driver Garage (Cars & Bikes)</h2>
+        <h2 className="text-xl font-black uppercase tracking-wide">Registered Competitor Fleet</h2>
         <span className={`px-3 py-1 rounded-full text-xs font-bold ${isAtLimit ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" : "bg-emerald-500/20 text-emerald-400"}`}>
           {activeCars.length} / 5 Active Slots Used
         </span>
@@ -173,7 +173,7 @@ export default function DriverGarage({
       </form>
 
       <div className="space-y-2">
-        <h3 className="text-xs font-bold uppercase text-zinc-400">Active Fleet (Eligible for Event Entries)</h3>
+        <h3 className="text-xs font-bold uppercase text-zinc-400">Active Vehicles (Eligible for Event Entry)</h3>
         {activeCars.length === 0 && <p className="text-xs text-zinc-500 italic">No active vehicles yet. Add your first car or bike above.</p>}
         {activeCars.map((car) => (
           <div key={car.id} className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-950 border border-zinc-800">

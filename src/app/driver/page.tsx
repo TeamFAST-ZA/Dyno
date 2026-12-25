@@ -181,7 +181,7 @@ export default function DriverPortalPage() {
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <Link href="/" className="text-xs text-zinc-400 hover:text-white">← Home</Link>
-          <h1 className="text-3xl font-black uppercase">Driver Paddock</h1>
+          <h1 className="text-3xl font-black uppercase">Competitor Telemetry Portal</h1>
           <p className="text-xs text-zinc-400">{user.email} • {myEntries.length} Event Entries • {totalPullsCount} Logged Pulls</p>
         </div>
         <button onClick={() => supabase.auth.signOut().then(() => setUser(null))} className="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold hover:bg-zinc-800">
@@ -191,7 +191,7 @@ export default function DriverPortalPage() {
 
       {carRecords.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-black uppercase text-amber-400">Personal Bests (All-Time Garage Records)</h2>
+          <h2 className="text-lg font-black uppercase text-amber-400">Verified Personal Records (All-Time Fleet Bests)</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {carRecords.map((rec: any) => (
               <div key={rec.car.id} className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-amber-500/30 rounded-2xl p-5 flex justify-between items-center gap-4">
@@ -213,7 +213,7 @@ export default function DriverPortalPage() {
       )}
 
       <form onSubmit={handleEnterEvent} className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
-        <h2 className="text-lg font-black uppercase text-sky-400">Enter Upcoming Dyno Day</h2>
+        <h2 className="text-lg font-black uppercase text-sky-400">Event Entry Registration</h2>
         {entryMessage && (
           <div className="p-3 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-semibold">
             {entryMessage}
@@ -262,13 +262,13 @@ export default function DriverPortalPage() {
           disabled={alreadyEntered || submitting || !selectedCarId}
           className="bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-black uppercase text-xs px-5 py-2.5 rounded-lg transition"
         >
-          {alreadyEntered ? "✓ Car Already Entered in This Event" : submitting ? "Submitting..." : "Submit Dyno Entry"}
+          {alreadyEntered ? "✓ Car Already Entered in This Event" : submitting ? "Submitting..." : "Confirm Event Registration"}
         </button>
       </form>
       {myEntries.length > 0 && (
         <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-5">
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <h2 className="text-lg font-black uppercase">Dyno Run History & Telemetry Curves</h2>
+            <h2 className="text-lg font-black uppercase">Official Run Sheet & Telemetry Traces</h2>
             <div className="flex flex-wrap gap-2">
               <select value={historyDateFilter} onChange={(e) => { setHistoryDateFilter(e.target.value); setHistoryEventFilter("ALL"); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-bold">
                 <option value="ALL">All Dates</option>
