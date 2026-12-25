@@ -80,11 +80,11 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
           <Link href="/" className="text-xs text-zinc-400 hover:text-white">← All Events Lobby</Link>
           <h1 className="text-2xl md:text-4xl font-black uppercase">{eventInfo?.title || "Live Dyno Day"}</h1>
           <p className="text-xs text-zinc-400">
-            {eventInfo?.venue_name} • {eventInfo?.event_date} • Hardware: <strong className="text-sky-400">{eventInfo?.dyno_systems?.name}</strong> ({eventInfo?.correction_factor})
+            {eventInfo?.venue_name} • {eventInfo?.event_date} • Hardware: <strong className="text-red-400">{eventInfo?.dyno_systems?.name}</strong> ({eventInfo?.correction_factor})
           </p>
         </div>
         <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
-          ● LIVE TELEMETRY FEED
+          ● LIVE PERFORMANCE FEED
         </span>
       </div>
 
@@ -107,7 +107,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
         </div>
         <div>
           <label className="block text-[10px] font-black uppercase text-zinc-400 mb-1">Switch Dyno Event</label>
-          <select value={eventId} onChange={(e) => router.push(`/live/${e.target.value}`)} className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-sky-400">
+          <select value={eventId} onChange={(e) => router.push(`/live/${e.target.value}`)} className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-red-400">
             {filteredEvents.map((ev) => (<option key={ev.id} value={ev.id}>{ev.event_date} — {ev.title} ({ev.venue_name})</option>))}
           </select>
         </div>
@@ -120,7 +120,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
               {onRollersNow?.id === spotlightEntry.id ? (
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-xs font-black uppercase tracking-wider animate-pulse">● Active On Dynamometer</span>
               ) : (
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-400 text-xs font-black uppercase">Telemetry Trace Analysis (Select a competitor row to inspect)</span>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 text-xs font-black uppercase">Performance Trace Analysis (Select a competitor row to inspect)</span>
               )}
               <h2 className="text-3xl font-black mt-2">{spotlightEntry.driver_cars?.make} {spotlightEntry.driver_cars?.model}</h2>
               <p className="text-zinc-300 text-sm">
@@ -130,7 +130,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
             <div className="flex gap-4 text-center">
               <div className="bg-zinc-950 border border-zinc-800 px-5 py-3 rounded-xl">
                 <p className="text-xs uppercase text-zinc-400 font-bold">Best Power (R{spotlightEntry.run_number})</p>
-                <p className="text-3xl font-black text-sky-400">{spotlightEntry.peak_power} {unit}</p>
+                <p className="text-3xl font-black text-red-400">{spotlightEntry.peak_power} {unit}</p>
               </div>
               <div className="bg-zinc-950 border border-zinc-800 px-5 py-3 rounded-xl">
                 <p className="text-xs uppercase text-zinc-400 font-bold">Peak Torque</p>
@@ -170,7 +170,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
               key={cls}
               onClick={() => setSelectedClass(cls)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-black uppercase transition ${
-                selectedClass === cls ? "bg-sky-500 text-zinc-950" : "bg-zinc-950 text-zinc-400 border border-zinc-800 hover:text-white"
+                selectedClass === cls ? "bg-red-600 text-zinc-950" : "bg-zinc-950 text-zinc-400 border border-zinc-800 hover:text-white"
               }`}
             >
               {cls === "ALL" ? `All ${vehicleCategory === "CARS" ? "Car" : vehicleCategory === "MOTO" ? "Motorcycle" : ""} Classes` : cls}
@@ -181,7 +181,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
         <div className="px-4 py-3 bg-zinc-950/70 border-b border-zinc-800 flex justify-between items-center">
-          <h3 className="text-sm font-black uppercase text-sky-400">
+          <h3 className="text-sm font-black uppercase text-red-400">
             {selectedClass === "ALL"
               ? `${vehicleCategory === "CARS" ? "Motor Cars" : vehicleCategory === "MOTO" ? "Motorcycles" : "Overall"} Standings`
               : `${selectedClass} Leaderboard`}
@@ -214,7 +214,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
                 <tr
                   key={row.id}
                   onClick={() => setSelectedEntryId(row.id)}
-                  className={`cursor-pointer transition ${spotlightEntry?.id === row.id ? "bg-sky-500/10" : "hover:bg-zinc-800/40"}`}
+                  className={`cursor-pointer transition ${spotlightEntry?.id === row.id ? "bg-red-600/10" : "hover:bg-zinc-800/40"}`}
                 >
                   <td className="p-4 font-black text-lg text-amber-400">#{idx + 1}</td>
                   <td className="p-4 font-bold">{row.drivers?.full_name}</td>
@@ -228,7 +228,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
                             key={r.run_number}
                             className={`px-2 py-0.5 rounded text-[11px] ${
                               r.run_number === row.run_number
-                                ? "bg-sky-500/20 text-sky-300 font-bold border border-sky-500/40"
+                                ? "bg-red-600/20 text-red-300 font-bold border border-red-500/40"
                                 : "bg-zinc-950 text-zinc-400 border border-zinc-800"
                             }`}
                           >
@@ -239,7 +239,7 @@ function LiveSpectatorContent({ params }: { params: Promise<{ eventId: string }>
                     )}
                   </td>
                   <td className="p-4 text-xs font-bold text-zinc-300">{row.competition_class}</td>
-                  <td className="p-4 text-right font-black text-sky-400 text-base">
+                  <td className="p-4 text-right font-black text-red-400 text-base">
                     {row.peak_power}
                     <span className="block text-[10px] font-normal text-zinc-400">Run #{row.run_number}</span>
                   </td>

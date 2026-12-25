@@ -132,7 +132,7 @@ export default function DriverPortalPage() {
           )}
           <input required type="email" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <input required type="password" placeholder="Password (min 6 chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
-          <button type="submit" className="w-full bg-sky-500 text-zinc-950 font-black uppercase text-xs py-3 rounded-lg">
+          <button type="submit" className="w-full bg-red-600 text-zinc-950 font-black uppercase text-xs py-3 rounded-lg">
             {isSignUp ? "Register Driver" : "Sign In"}
           </button>
           <button type="button" onClick={() => setIsSignUp(!isSignUp)} className="w-full text-xs text-zinc-400 hover:text-white underline">
@@ -181,7 +181,7 @@ export default function DriverPortalPage() {
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <Link href="/" className="text-xs text-zinc-400 hover:text-white">← Home</Link>
-          <h1 className="text-3xl font-black uppercase">Competitor Telemetry Portal</h1>
+          <h1 className="text-3xl font-black uppercase">Competitor Performance Portal</h1>
           <p className="text-xs text-zinc-400">{user.email} • {myEntries.length} Event Entries • {totalPullsCount} Logged Pulls</p>
         </div>
         <button onClick={() => supabase.auth.signOut().then(() => setUser(null))} className="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold hover:bg-zinc-800">
@@ -203,7 +203,7 @@ export default function DriverPortalPage() {
                   <p className="text-xs text-zinc-400">{rec.bestPowerEvent} • {rec.bestDynoRig}</p>
                 </div>
                 <div className="text-right space-y-1">
-                  <p className="text-2xl font-black text-sky-400">{rec.bestPower} {rec.bestPowerUnit}</p>
+                  <p className="text-2xl font-black text-red-400">{rec.bestPower} {rec.bestPowerUnit}</p>
                   <p className="text-sm font-bold text-amber-400">{rec.bestTorque} {rec.bestTorqueUnit}</p>
                 </div>
               </div>
@@ -213,9 +213,9 @@ export default function DriverPortalPage() {
       )}
 
       <form onSubmit={handleEnterEvent} className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
-        <h2 className="text-lg font-black uppercase text-sky-400">Event Entry Registration</h2>
+        <h2 className="text-lg font-black uppercase text-red-400">Event Entry Registration</h2>
         {entryMessage && (
-          <div className="p-3 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-semibold">
+          <div className="p-3 rounded-xl bg-red-600/15 border border-red-500/40 text-red-300 text-xs font-semibold">
             {entryMessage}
           </div>
         )}
@@ -268,13 +268,13 @@ export default function DriverPortalPage() {
       {myEntries.length > 0 && (
         <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-5">
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <h2 className="text-lg font-black uppercase">Official Run Sheet & Telemetry Traces</h2>
+            <h2 className="text-lg font-black uppercase">Official Run Sheet & Performance Traces</h2>
             <div className="flex flex-wrap gap-2">
               <select value={historyDateFilter} onChange={(e) => { setHistoryDateFilter(e.target.value); setHistoryEventFilter("ALL"); }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-bold">
                 <option value="ALL">All Dates</option>
                 {Array.from(new Set(myEntries.map((m) => m.dyno_events?.event_date).filter(Boolean))).map((d) => (<option key={d} value={d}>{d}</option>))}
               </select>
-              <select value={historyEventFilter} onChange={(e) => setHistoryEventFilter(e.target.value)} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-bold text-sky-400">
+              <select value={historyEventFilter} onChange={(e) => setHistoryEventFilter(e.target.value)} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-bold text-red-400">
                 <option value="ALL">All Events</option>
                 {Array.from(new Map(myEntries.filter((m) => historyDateFilter === "ALL" || m.dyno_events?.event_date === historyDateFilter).map((m) => [m.event_id, m.dyno_events?.title])).entries()).map(([id, title]) => (<option key={id} value={id}>{title}</option>))}
               </select>
@@ -302,7 +302,7 @@ export default function DriverPortalPage() {
                   onClick={() => ent.peak_power > 0 && setInspectEntryId(ent.id)}
                   className={`p-4 rounded-xl border transition ${
                     ent.peak_power > 0 ? "cursor-pointer" : ""
-                  } ${isSelected ? "bg-sky-500/10 border-sky-500/50" : "bg-zinc-950 border-zinc-800 hover:border-zinc-700"}`}
+                  } ${isSelected ? "bg-red-600/10 border-red-500/50" : "bg-zinc-950 border-zinc-800 hover:border-zinc-700"}`}
                 >
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <div>
@@ -318,7 +318,7 @@ export default function DriverPortalPage() {
                     <div className="text-right">
                       {ent.peak_power > 0 ? (
                         <>
-                          <p className="font-black text-sky-400 text-base">
+                          <p className="font-black text-red-400 text-base">
                             {ent.peak_power} {u} / {ent.peak_torque} {u === "WHP" ? "lb-ft" : "Nm"}
                           </p>
                           <p className="text-[11px] text-zinc-400">Best on Run #{ent.run_number}</p>
@@ -336,7 +336,7 @@ export default function DriverPortalPage() {
                           key={r.run_number}
                           className={`px-2.5 py-1 rounded text-xs ${
                             r.run_number === ent.run_number
-                              ? "bg-sky-500/20 text-sky-300 font-bold border border-sky-500/40"
+                              ? "bg-red-600/20 text-red-300 font-bold border border-red-500/40"
                               : "bg-zinc-900 text-zinc-400 border border-zinc-800"
                           }`}
                         >

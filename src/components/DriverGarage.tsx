@@ -166,7 +166,7 @@ export default function DriverGarage({
             <option value="EV/Hybrid">EV / Hybrid</option>
           </select>
 
-          <button type="submit" disabled={isAtLimit} className="bg-sky-500 hover:bg-sky-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-2 transition">
+          <button type="submit" disabled={isAtLimit} className="bg-red-600 hover:bg-red-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-2 transition">
             {isAtLimit ? "Garage Full (Archive 1)" : `+ Add ${form.vehicle_type}`}
           </button>
         </div>

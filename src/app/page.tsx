@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
-import HeroTelemetryVisual from "@/components/HeroTelemetryVisual";
+import HeroPerformanceVisual from "@/components/HeroPerformanceVisual";
 import LuxuryCarBackdrop from "@/components/LuxuryCarBackdrop";
 
 function EventQrCode({ url, title }: { url: string; title: string }) {
@@ -14,7 +14,7 @@ function EventQrCode({ url, title }: { url: string; title: string }) {
     QRCode.toDataURL(url, {
       width: 150,
       margin: 1,
-      color: { dark: "#38bdf8", light: "#09090b" },
+      color: { dark: "#ef4444", light: "#09090b" },
     }).then(setDataUrl);
   }, [url]);
 
@@ -58,14 +58,14 @@ export default function HomePage() {
       <section className="relative overflow-hidden rounded-3xl border border-zinc-800/90 bg-zinc-950/90 backdrop-blur-xl shadow-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-7 p-8 md:p-12 space-y-5 flex flex-col justify-center">
-            <div className="inline-flex w-fit items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-400 text-xs font-black uppercase tracking-widest">
+            <div className="inline-flex w-fit items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/15 border border-red-500/30 text-red-400 text-xs font-black uppercase tracking-widest">
               <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
-              Cars & Superbikes Telemetry Network
+              Cars & Superbikes Performance Network
             </div>
 
             <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-[1.03]">
               Every Pull. Every Curve.{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-400">
                 Live From The Rollers.
               </span>
             </h1>
@@ -75,7 +75,7 @@ export default function HomePage() {
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link href="/driver" className="px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-black uppercase text-xs tracking-wider shadow-lg shadow-sky-500/25 transition">
+              <Link href="/driver" className="px-6 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 text-zinc-950 font-black uppercase text-xs tracking-wider shadow-lg shadow-red-600/25 transition">
                 Enter Driver & Rider Paddock →
               </Link>
               <Link href="/owner" className="px-6 py-3.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-amber-400 font-black uppercase text-xs tracking-wider transition">
@@ -84,7 +84,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <HeroTelemetryVisual />
+          <HeroPerformanceVisual />
         </div>
       </section>
 
@@ -93,7 +93,7 @@ export default function HomePage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950/85 backdrop-blur-md p-5 rounded-2xl border border-zinc-800/80">
           <div>
             <h2 className="text-2xl font-black uppercase tracking-wide">Dyno Shootouts & Live Leaderboards</h2>
-            <p className="text-xs text-zinc-400">Select an event or scan a pit-lane QR pass on your phone for live telemetry</p>
+            <p className="text-xs text-zinc-400">Select an event or scan a pit-lane QR pass on your phone for live performance</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ export default function HomePage() {
               placeholder="Search event, venue, or dyno..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-500"
+              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
             />
             <select
               value={dateFilter}
@@ -132,7 +132,7 @@ export default function HomePage() {
               return (
                 <div
                   key={ev.id}
-                  className="group bg-zinc-900/85 border border-zinc-800 hover:border-sky-500/60 rounded-3xl p-6 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl transition"
+                  className="group bg-zinc-900/85 border border-zinc-800 hover:border-red-500/60 rounded-3xl p-6 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl transition"
                 >
                   <div className="space-y-3 flex-1 w-full">
                     <div className="flex flex-wrap items-center gap-2">
@@ -140,28 +140,28 @@ export default function HomePage() {
                         <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                         Live Board
                       </span>
-                      <span className="px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-[11px] font-bold text-zinc-300 telemetry-num">
+                      <span className="px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-[11px] font-bold text-zinc-300 performance-num">
                         {ev.event_date}
                       </span>
                     </div>
 
-                    <h3 className="text-2xl font-black uppercase tracking-tight group-hover:text-sky-400 transition">
+                    <h3 className="text-2xl font-black uppercase tracking-tight group-hover:text-red-400 transition">
                       {ev.title}
                     </h3>
 
                     <div className="space-y-1 text-xs text-zinc-400">
                       <p>Venue: <strong className="text-zinc-200">{ev.venue_name}</strong></p>
                       <p>
-                        Hardware: <strong className="text-sky-400">{ev.dyno_systems?.name}</strong> • {ev.correction_factor} ({ev.power_unit})
+                        Hardware: <strong className="text-red-400">{ev.dyno_systems?.name}</strong> • {ev.correction_factor} ({ev.power_unit})
                       </p>
                     </div>
 
                     <div className="pt-2">
                       <Link
                         href={`/live/${ev.id}`}
-                        className="inline-flex items-center gap-2 bg-sky-500 hover:bg-sky-400 text-zinc-950 font-black uppercase text-xs px-5 py-3 rounded-xl shadow-md shadow-sky-500/15 transition"
+                        className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-black uppercase text-xs px-5 py-3 rounded-xl shadow-md shadow-red-600/15 transition"
                       >
-                        Launch Live Telemetry →
+                        Launch Live Performance →
                       </Link>
                     </div>
                   </div>

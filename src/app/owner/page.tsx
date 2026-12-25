@@ -285,7 +285,7 @@ export default function OwnerControlPanel() {
           <input required placeholder="Event Title (e.g. Saturday Night Dyno Shootout)" value={newEvent.title} onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <input required type="date" value={newEvent.event_date} onChange={(e) => setNewEvent({ ...newEvent, event_date: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <input required placeholder="Workshop / Venue Name" value={newEvent.venue_name} onChange={(e) => setNewEvent({ ...newEvent, venue_name: e.target.value })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
-          <select value={newEvent.dyno_system_id} onChange={(e) => setNewEvent({ ...newEvent, dyno_system_id: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-semibold text-sky-400">
+          <select value={newEvent.dyno_system_id} onChange={(e) => setNewEvent({ ...newEvent, dyno_system_id: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-semibold text-red-400">
             {dynoSystems.map((sys) => (
               <option key={sys.id} value={sys.id}>{sys.name} — {sys.measurement_type}</option>
             ))}
@@ -307,7 +307,7 @@ export default function OwnerControlPanel() {
       </form>
       <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-black uppercase">Active Bay Queue & Telemetry Upload</h2>
+          <h2 className="text-lg font-black uppercase">Active Bay Queue & Performance Upload</h2>
           <div className="flex flex-wrap gap-2">
             <select value={queueDateFilter} onChange={(e) => { const d = e.target.value; setQueueDateFilter(d); const f = events.filter((ev) => d === "ALL" || ev.event_date === d); if (f.length > 0) { setActiveEventId(f[0].id); loadEntries(f[0].id); } }} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold">
               <option value="ALL">All Dates</option>
@@ -347,7 +347,7 @@ export default function OwnerControlPanel() {
               <input required placeholder="Event Title" value={editEventForm.title} onChange={(e) => setEditEventForm({ ...editEventForm, title: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
               <input required type="date" value={editEventForm.event_date} onChange={(e) => setEditEventForm({ ...editEventForm, event_date: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
               <input required placeholder="Workshop / Venue Name" value={editEventForm.venue_name} onChange={(e) => setEditEventForm({ ...editEventForm, venue_name: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
-              <select value={editEventForm.dyno_system_id} onChange={(e) => setEditEventForm({ ...editEventForm, dyno_system_id: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-sky-400 font-semibold">
+              <select value={editEventForm.dyno_system_id} onChange={(e) => setEditEventForm({ ...editEventForm, dyno_system_id: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-red-400 font-semibold">
                 {dynoSystems.map((sys) => (
                   <option key={sys.id} value={sys.id}>{sys.name} — {sys.measurement_type}</option>
                 ))}
@@ -446,7 +446,7 @@ function EntryControlRow({
           <p className="font-bold text-base">
             {entry.driver_cars?.make} {entry.driver_cars?.model}{" "}
             {entry.peak_power > 0 && (
-              <span className="ml-2 text-xs font-black text-sky-400">
+              <span className="ml-2 text-xs font-black text-red-400">
                 Best: {entry.peak_power} / {entry.peak_torque} (Run #{entry.run_number})
               </span>
             )}
@@ -505,7 +505,7 @@ function EntryControlRow({
               <div
                 key={r.id}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs border ${
-                  isBest ? "bg-sky-500/15 border-sky-500/50 text-sky-300 font-bold" : "bg-zinc-900 border-zinc-800 text-zinc-300"
+                  isBest ? "bg-red-600/15 border-red-500/50 text-red-300 font-bold" : "bg-zinc-900 border-zinc-800 text-zinc-300"
                 }`}
               >
                 <span>Run #{r.run_number}: {r.power} / {r.torque} {isBest && "★"}</span>
@@ -522,13 +522,13 @@ function EntryControlRow({
             <option key={n} value={n}>Run #{n}</option>
           ))}
         </select>
-        <input required type="number" step="0.1" placeholder="Power (kW / WHP)" value={power} onChange={(e) => setPower(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-sky-400" />
+        <input required type="number" step="0.1" placeholder="Power (kW / WHP)" value={power} onChange={(e) => setPower(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-red-400" />
         <input type="number" step="0.1" placeholder="Torque (Nm / lb-ft)" value={torque} onChange={(e) => setTorque(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-bold text-amber-400" />
         <label className="flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-600 rounded-lg px-3 py-2 text-xs font-semibold text-zinc-300 cursor-pointer truncate">
           <input type="file" accept=".csv,.txt" onChange={handleCsvFile} className="hidden" />
           {csvFileName || "Upload Dyno CSV"}
         </label>
-        <button type="submit" className="bg-sky-500 hover:bg-sky-400 text-zinc-950 font-black uppercase text-xs py-2 px-3 rounded-lg">
+        <button type="submit" className="bg-red-600 hover:bg-red-500 text-zinc-950 font-black uppercase text-xs py-2 px-3 rounded-lg">
           + Push Run #{runNum}
         </button>
       </form>

@@ -16,7 +16,7 @@ export default function DynoCurveChart({
   if (!points || points.length < 2) {
     return (
       <div className="p-8 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 text-center text-xs text-zinc-500">
-        No RPM telemetry curve recorded for this run yet.
+        No RPM power curve recorded for this run yet.
       </div>
     );
   }
@@ -51,10 +51,10 @@ export default function DynoCurveChart({
   return (
     <div className="bg-zinc-950/90 border border-zinc-800/90 rounded-2xl p-5 space-y-3 shadow-inner">
       <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-        <span className="font-black uppercase tracking-wider text-zinc-200">{title || "Telemetry Trace"}</span>
+        <span className="font-black uppercase tracking-wider text-zinc-200">{title || "Power & Torque Curve"}</span>
         <div className="flex flex-wrap items-center gap-4 font-bold telemetry-num">
-          <span className="flex items-center gap-1.5 text-sky-400">
-            <span className="w-3 h-1 rounded bg-sky-400 inline-block" />
+          <span className="flex items-center gap-1.5 text-red-400">
+            <span className="w-3 h-1 rounded bg-red-400 inline-block" />
             Peak {peakPowerPt.power} {powerUnit} @ {peakPowerPt.rpm} RPM
           </span>
           <span className="flex items-center gap-1.5 text-amber-400">
@@ -67,8 +67,8 @@ export default function DynoCurveChart({
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
         <defs>
           <linearGradient id="powerFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#ef4444" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#ef4444" stopOpacity="0.0" />
           </linearGradient>
         </defs>
 
@@ -77,7 +77,7 @@ export default function DynoCurveChart({
           return (
             <g key={ratio}>
               <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#27272a" strokeDasharray="3 3" strokeWidth="1" />
-              <text x={padL - 8} y={y + 3} textAnchor="end" fill="#38bdf8" fontSize="9" fontWeight="bold">
+              <text x={padL - 8} y={y + 3} textAnchor="end" fill="#ef4444" fontSize="9" fontWeight="bold">
                 {Math.round(maxPower * ratio)}
               </text>
               <text x={width - padR + 8} y={y + 3} textAnchor="start" fill="#fbbf24" fontSize="9" fontWeight="bold">
@@ -98,9 +98,9 @@ export default function DynoCurveChart({
 
         <path d={powerArea} fill="url(#powerFill)" />
         <path d={torquePath} fill="none" stroke="#fbbf24" strokeWidth="2.5" strokeDasharray="5 3" strokeLinecap="round" />
-        <path d={powerPath} fill="none" stroke="#38bdf8" strokeWidth="3.2" strokeLinecap="round" />
+        <path d={powerPath} fill="none" stroke="#ef4444" strokeWidth="3.2" strokeLinecap="round" />
 
-        <circle cx={getX(peakPowerPt.rpm)} cy={getPowerY(peakPowerPt.power)} r="4.5" fill="#38bdf8" stroke="#09090b" strokeWidth="2" />
+        <circle cx={getX(peakPowerPt.rpm)} cy={getPowerY(peakPowerPt.power)} r="4.5" fill="#ef4444" stroke="#09090b" strokeWidth="2" />
         <circle cx={getX(peakTorquePt.rpm)} cy={getTorqueY(peakTorquePt.torque)} r="4.5" fill="#fbbf24" stroke="#09090b" strokeWidth="2" />
       </svg>
     </div>
