@@ -57,13 +57,13 @@ export default function HomePage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-12">
       <section className="relative overflow-hidden rounded-3xl border border-zinc-800/90 bg-zinc-950/90 backdrop-blur-xl shadow-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-8 md:p-12 space-y-5 flex flex-col justify-center">
+          <div className="lg:col-span-7 p-5 sm:p-8 md:p-12 space-y-4 sm:space-y-5 flex flex-col justify-center">
             <div className="inline-flex w-fit items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/15 border border-red-500/30 text-red-400 text-xs font-black uppercase tracking-widest">
               <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
               Cars & Superbikes Performance Network
             </div>
 
-            <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-[1.03]">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight leading-[1.03]">
               Every Pull. Every Curve.{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-400">
                 Live From The Rollers.
@@ -75,10 +75,10 @@ export default function HomePage() {
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link href="/driver" className="px-6 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 text-zinc-950 font-black uppercase text-xs tracking-wider shadow-lg shadow-red-600/25 transition">
+              <Link href="/driver" className="w-full sm:w-auto text-center px-6 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black uppercase text-xs tracking-wider shadow-lg shadow-red-600/25 transition">
                 Enter Driver & Rider Paddock →
               </Link>
-              <Link href="/owner" className="px-6 py-3.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-amber-400 font-black uppercase text-xs tracking-wider transition">
+              <Link href="/owner" className="w-full sm:w-auto text-center px-6 py-3.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-amber-400 font-black uppercase text-xs tracking-wider transition">
                 Workshop & Dyno Control
               </Link>
             </div>
