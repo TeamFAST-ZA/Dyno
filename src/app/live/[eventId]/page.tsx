@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import DynoCurveChart from "@/components/DynoCurveChart";
+import ClassPodiumCards from "@/components/ClassPodiumCards";
 import { generateSampleCurve } from "@/lib/dynoCsv";
 
 function isMotorcycle(entry: any): boolean {
