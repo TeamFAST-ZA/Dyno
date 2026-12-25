@@ -97,7 +97,7 @@ export default function HomePage() {
             <div className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-0.5 bg-zinc-800/60 min-h-[260px]">
               <div className="relative overflow-hidden min-h-[160px] group">
                 <img
-                  src="https://unsplash.com"
+                  src="/car-hero.svg"
                   alt="Performance Turbo Car"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
                 />
@@ -110,7 +110,7 @@ export default function HomePage() {
 
               <div className="relative overflow-hidden min-h-[160px] group">
                 <img
-                  src="https://unsplash.com"
+                  src="/moto-hero.svg"
                   alt="Superbike Motorcycle"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
                 />

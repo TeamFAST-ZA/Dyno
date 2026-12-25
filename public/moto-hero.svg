@@ -1,0 +1,30 @@
+<svg xmlns="http://w3.org" viewBox="0 0 800 420" fill="none">
+  <defs>
+    <radialGradient id="g2" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bikeGrad" x1="180" y1="130" x2="620" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="55%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="#09090b"/>
+  <rect width="800" height="420" fill="url(#g2)"/>
+  <g stroke="#27272a" stroke-width="1">
+    <line x1="0" y1="318" x2="800" y2="318"/>
+    <line x1="160" y1="0" x2="160" y2="420"/>
+    <line x1="640" y1="0" x2="640" y2="420"/>
+  </g>
+  <ellipse cx="400" cy="320" rx="250" ry="12" fill="#f59e0b" opacity="0.22"/>
+  <circle cx="235" cy="272" r="52" fill="#09090b" stroke="#fbbf24" stroke-width="4.5"/>
+  <circle cx="235" cy="272" r="28" fill="#18181b" stroke="#fde68a" stroke-width="2"/>
+  <circle cx="565" cy="272" r="52" fill="#09090b" stroke="#fbbf24" stroke-width="4.5"/>
+  <circle cx="565" cy="272" r="28" fill="#18181b" stroke="#fde68a" stroke-width="2"/>
+  <path d="M235 272 L345 245 L455 248 L565 272" stroke="#a1a1aa" stroke-width="6" stroke-linecap="round"/>
+  <path d="M195 168 L295 192 L375 162 L475 162 L565 198 L530 245 L335 252 L275 215 Z" fill="url(#bikeGrad)" stroke="#fbbf24" stroke-width="2.5"/>
+  <path d="M475 162 L525 132 L565 182 Z" fill="#020617" stroke="#fde68a" stroke-width="1.5"/>
+  <path d="M510 175 L565 272" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M70 95 Q260 120 440 75 T730 85" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 6" opacity="0.5"/>
+</svg>
