@@ -21,6 +21,8 @@ export default function OwnerControlPanel() {
     dyno_system_id: 1,
     correction_factor: "SAE",
     power_unit: "kW",
+    car_fee: 350,
+    moto_fee: 250,
   });
   const [entries, setEntries] = useState<any[]>([]);
 
@@ -39,6 +41,8 @@ export default function OwnerControlPanel() {
     dyno_system_id: 1,
     correction_factor: "SAE",
     power_unit: "kW",
+    car_fee: 350,
+    moto_fee: 250,
   });
 
   useEffect(() => {
@@ -126,6 +130,8 @@ export default function OwnerControlPanel() {
       dyno_system_id: current.dyno_system_id || 1,
       correction_factor: current.correction_factor || "SAE",
       power_unit: current.power_unit || "kW",
+      car_fee: current.entry_fees?.car_fee ?? 0,
+      moto_fee: current.entry_fees?.moto_fee ?? 0,
     });
     setIsEditingEvent(true);
   }
@@ -135,7 +141,7 @@ export default function OwnerControlPanel() {
     if (!activeEventId) return;
     const { data, error } = await supabase
       .from("dyno_events")
-      .update(editEventForm)
+      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) } })
       .eq("id", activeEventId)
       .select("*, dyno_systems(name)")
       .single();
@@ -171,7 +177,7 @@ export default function OwnerControlPanel() {
     e.preventDefault();
     const { data, error } = await supabase
       .from("dyno_events")
-      .insert([{ ...newEvent, owner_id: user.id, is_live: true }])
+      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, owner_id: user.id, is_live: true }])
       .select("*, dyno_systems(name)")
       .single();
 
@@ -300,8 +306,10 @@ export default function OwnerControlPanel() {
             <option value="kW">Power Unit: kW & Nm</option>
             <option value="WHP">Power Unit: WHP & lb-ft</option>
           </select>
-          <button type="submit" className="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-2">
-            Publish Official Event
+          <input type="number" min={0} step="10" placeholder="Car Entry Fee (ZAR)" value={newEvent.car_fee} onChange={(e) => setNewEvent({ ...newEvent, car_fee: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <input type="number" min={0} step="10" placeholder="Moto Entry Fee (ZAR)" value={newEvent.moto_fee} onChange={(e) => setNewEvent({ ...newEvent, moto_fee: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" className="md:col-span-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-3">
+            Publish Official Event (Car: R{newEvent.car_fee} • Moto: R{newEvent.moto_fee})
           </button>
         </div>
       </form>
@@ -362,6 +370,8 @@ export default function OwnerControlPanel() {
                 <option value="kW">Power Unit: kW & Nm</option>
                 <option value="WHP">Power Unit: WHP & lb-ft</option>
               </select>
+              <input type="number" min={0} step="10" placeholder="Car Fee (ZAR)" value={editEventForm.car_fee} onChange={(e) => setEditEventForm({ ...editEventForm, car_fee: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+              <input type="number" min={0} step="10" placeholder="Moto Fee (ZAR)" value={editEventForm.moto_fee} onChange={(e) => setEditEventForm({ ...editEventForm, moto_fee: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setIsEditingEvent(false)} className="px-4 py-2 rounded-lg bg-zinc-800 text-xs font-bold">
@@ -452,7 +462,10 @@ function EntryControlRow({
             )}
           </p>
           <p className="text-xs text-zinc-400">
-            {entry.drivers?.full_name} • <span className="text-amber-400">{entry.competition_class}</span>
+            {entry.drivers?.full_name} • <span className="text-amber-400">{entry.competition_class}</span> •{" "}
+            <span className={entry.payment_status === "paid" ? "text-emerald-400 font-bold" : entry.payment_status === "pending" ? "text-red-400 font-bold" : "text-zinc-400"}>
+              {entry.payment_status === "paid" ? `PAID (R${entry.entry_fee})` : entry.payment_status === "pending" ? `UNPAID (R${entry.entry_fee})` : "FREE ENTRY"}
+            </span>
           </p>
         </div>
 
