@@ -15,18 +15,18 @@ export default function DynoCurveChart({
 }) {
   if (!points || points.length < 2) {
     return (
-      <div className="p-6 rounded-xl bg-zinc-950 border border-zinc-800 text-center text-xs text-zinc-500">
-        No RPM telemetry curve uploaded for this run yet.
+      <div className="p-8 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 text-center text-xs text-zinc-500">
+        No RPM telemetry curve recorded for this run yet.
       </div>
     );
   }
 
-  const width = 640;
-  const height = 240;
-  const padL = 44;
-  const padR = 44;
-  const padT = 20;
-  const padB = 30;
+  const width = 680;
+  const height = 250;
+  const padL = 46;
+  const padR = 46;
+  const padT = 24;
+  const padB = 32;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -34,46 +34,53 @@ export default function DynoCurveChart({
   const maxRpm = Math.max(...points.map((p) => p.rpm));
   const rpmSpan = Math.max(1, maxRpm - minRpm);
 
-  const maxPower = Math.max(10, Math.ceil(Math.max(...points.map((p) => p.power)) * 1.1));
-  const maxTorque = Math.max(10, Math.ceil(Math.max(...points.map((p) => p.torque)) * 1.1));
+  const maxPower = Math.max(10, Math.ceil(Math.max(...points.map((p) => p.power)) * 1.12));
+  const maxTorque = Math.max(10, Math.ceil(Math.max(...points.map((p) => p.torque)) * 1.12));
 
   const getX = (rpm: number) => padL + ((rpm - minRpm) / rpmSpan) * plotW;
   const getPowerY = (p: number) => padT + plotH - (p / maxPower) * plotH;
   const getTorqueY = (t: number) => padT + plotH - (t / maxTorque) * plotH;
 
-  const powerPath = points
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${getX(pt.rpm).toFixed(1)} ${getPowerY(pt.power).toFixed(1)}`)
-    .join(" ");
-  const torquePath = points
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${getX(pt.rpm).toFixed(1)} ${getTorqueY(pt.torque).toFixed(1)}`)
-    .join(" ");
+  const peakPowerPt = [...points].sort((a, b) => b.power - a.power)[0];
+  const peakTorquePt = [...points].sort((a, b) => b.torque - a.torque)[0];
 
-  const gridRows = [0, 0.25, 0.5, 0.75, 1];
+  const powerPath = points.map((pt, i) => `${i === 0 ? "M" : "L"} ${getX(pt.rpm).toFixed(1)} ${getPowerY(pt.power).toFixed(1)}`).join(" ");
+  const torquePath = points.map((pt, i) => `${i === 0 ? "M" : "L"} ${getX(pt.rpm).toFixed(1)} ${getTorqueY(pt.torque).toFixed(1)}`).join(" ");
+  const powerArea = `${powerPath} L ${getX(points[points.length - 1].rpm).toFixed(1)} ${padT + plotH} L ${getX(points[0].rpm).toFixed(1)} ${padT + plotH} Z`;
 
   return (
-    <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-2">
+    <div className="bg-zinc-950/90 border border-zinc-800/90 rounded-2xl p-5 space-y-3 shadow-inner">
       <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-        <span className="font-black uppercase tracking-wider text-zinc-300">{title || "Dyno Pull Telemetry Curve"}</span>
-        <div className="flex items-center gap-4 font-bold">
+        <span className="font-black uppercase tracking-wider text-zinc-200">{title || "Telemetry Trace"}</span>
+        <div className="flex flex-wrap items-center gap-4 font-bold telemetry-num">
           <span className="flex items-center gap-1.5 text-sky-400">
-            <span className="w-3 h-0.5 bg-sky-400 inline-block" /> Power ({powerUnit})
+            <span className="w-3 h-1 rounded bg-sky-400 inline-block" />
+            Peak {peakPowerPt.power} {powerUnit} @ {peakPowerPt.rpm} RPM
           </span>
           <span className="flex items-center gap-1.5 text-amber-400">
-            <span className="w-3 h-0.5 bg-amber-400 inline-block" /> Torque ({torqueUnit})
+            <span className="w-3 h-1 rounded bg-amber-400 inline-block" />
+            Peak {peakTorquePt.torque} {torqueUnit} @ {peakTorquePt.rpm} RPM
           </span>
         </div>
       </div>
 
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
-        {gridRows.map((ratio) => {
+        <defs>
+          <linearGradient id="powerFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+          </linearGradient>
+        </defs>
+
+        {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
           const y = padT + plotH - ratio * plotH;
           return (
             <g key={ratio}>
-              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#27272a" strokeWidth="1" />
-              <text x={padL - 6} y={y + 3} textAnchor="end" fill="#38bdf8" fontSize="9" fontWeight="bold">
+              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#27272a" strokeDasharray="3 3" strokeWidth="1" />
+              <text x={padL - 8} y={y + 3} textAnchor="end" fill="#38bdf8" fontSize="9" fontWeight="bold">
                 {Math.round(maxPower * ratio)}
               </text>
-              <text x={width - padR + 6} y={y + 3} textAnchor="start" fill="#fbbf24" fontSize="9" fontWeight="bold">
+              <text x={width - padR + 8} y={y + 3} textAnchor="start" fill="#fbbf24" fontSize="9" fontWeight="bold">
                 {Math.round(maxTorque * ratio)}
               </text>
             </g>
@@ -82,16 +89,19 @@ export default function DynoCurveChart({
 
         {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
           const rpmVal = Math.round(minRpm + rpmSpan * ratio);
-          const x = getX(rpmVal);
           return (
-            <text key={ratio} x={x} y={height - 8} textAnchor="middle" fill="#71717a" fontSize="9" fontWeight="bold">
-              {rpmVal}
+            <text key={ratio} x={getX(rpmVal)} y={height - 8} textAnchor="middle" fill="#71717a" fontSize="9" fontWeight="bold">
+              {rpmVal} RPM
             </text>
           );
         })}
 
+        <path d={powerArea} fill="url(#powerFill)" />
         <path d={torquePath} fill="none" stroke="#fbbf24" strokeWidth="2.5" strokeDasharray="5 3" strokeLinecap="round" />
-        <path d={powerPath} fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round" />
+        <path d={powerPath} fill="none" stroke="#38bdf8" strokeWidth="3.2" strokeLinecap="round" />
+
+        <circle cx={getX(peakPowerPt.rpm)} cy={getPowerY(peakPowerPt.power)} r="4.5" fill="#38bdf8" stroke="#09090b" strokeWidth="2" />
+        <circle cx={getX(peakTorquePt.rpm)} cy={getTorqueY(peakTorquePt.torque)} r="4.5" fill="#fbbf24" stroke="#09090b" strokeWidth="2" />
       </svg>
     </div>
   );
