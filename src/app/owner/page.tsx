@@ -217,6 +217,10 @@ export default function OwnerControlPanel() {
 
   async function handleDeleteEvent() {
     if (!activeEventId) return;
+    if (entries.some((e) => e.payment_status === "paid")) {
+      alert("This event has paid competitors and cannot be deleted. Use Cancel & Refund instead.");
+      return;
+    }
     const current = events.find((ev) => ev.id === activeEventId);
     if (!confirm(`Delete "${current?.title}" and all its entries/runs? This cannot be undone.`)) return;
 
@@ -398,21 +402,29 @@ export default function OwnerControlPanel() {
                 >
                   {isEditingEvent ? "Cancel Edit" : "Edit Event"}
                 </button>
-                <button
-                  type="button"
-                  disabled={refundingEvent}
-                  onClick={handleCancelAndRefundEvent}
-                  className="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 border border-amber-500/40 text-xs font-bold transition"
-                >
-                  {refundingEvent ? "Refunding..." : "Cancel & Refund"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteEvent}
-                  className="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-bold transition"
-                >
-                  Delete Event
-                </button>
+                {events.find((ev) => ev.id === activeEventId)?.status === "cancelled" ? (
+                  <span className="px-3 py-2 rounded-lg bg-red-600/20 border border-red-500/40 text-red-400 text-xs font-black uppercase">
+                    Event Cancelled
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={refundingEvent}
+                    onClick={handleCancelAndRefundEvent}
+                    className="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 border border-amber-500/40 text-xs font-bold transition"
+                  >
+                    {refundingEvent ? "Refunding..." : "Cancel & Refund"}
+                  </button>
+                )}
+                {!entries.some((e) => e.payment_status === "paid") && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteEvent}
+                    className="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-bold transition"
+                  >
+                    Delete Event
+                  </button>
+                )}
               </>
             )}
           </div>
