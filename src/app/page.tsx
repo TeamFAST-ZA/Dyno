@@ -88,7 +88,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="relative space-y-6 pb-20">
+      <section className="relative isolate space-y-6 pb-28">
         <LuxuryCarBackdrop />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950/85 backdrop-blur-md p-5 rounded-2xl border border-zinc-800/80">
           <div>
@@ -126,7 +126,7 @@ export default function HomePage() {
             <p className="text-xs text-zinc-500">Adjust your date/search filter or publish a new event in Dyno Bay Control.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
             {visibleEvents.map((ev) => {
               const liveUrl = `${origin}/live/${ev.id}`;
               return (
