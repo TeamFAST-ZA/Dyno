@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { CurvePoint, generateSampleCurve, parseDynoCsv } from "@/lib/dynoCsv";
 import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
 import DynoFolderWatcher from "@/components/DynoFolderWatcher";
+import { generateEventTimeSlots } from "@/lib/timeSlots";
 
 export default function OwnerControlPanel() {
   const [user, setUser] = useState<any>(null);
@@ -25,6 +26,9 @@ export default function OwnerControlPanel() {
     power_unit: "kW",
     car_fee: 350,
     moto_fee: 250,
+    start_time: "09:00",
+    end_time: "17:00",
+    slot_duration_mins: 15,
   });
   const [entries, setEntries] = useState<any[]>([]);
 
@@ -45,6 +49,9 @@ export default function OwnerControlPanel() {
     power_unit: "kW",
     car_fee: 350,
     moto_fee: 250,
+    start_time: "09:00",
+    end_time: "17:00",
+    slot_duration_mins: 15,
   });
 
   useEffect(() => {
@@ -134,6 +141,9 @@ export default function OwnerControlPanel() {
       power_unit: current.power_unit || "kW",
       car_fee: current.entry_fees?.car_fee ?? 0,
       moto_fee: current.entry_fees?.moto_fee ?? 0,
+      start_time: current.start_time || "09:00",
+      end_time: current.end_time || "17:00",
+      slot_duration_mins: current.slot_duration_mins || 15,
     });
     setIsEditingEvent(true);
   }
@@ -143,7 +153,7 @@ export default function OwnerControlPanel() {
     if (!activeEventId) return;
     const { data, error } = await supabase
       .from("dyno_events")
-      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) } })
+      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) }, start_time: editEventForm.start_time, end_time: editEventForm.end_time, slot_duration_mins: Number(editEventForm.slot_duration_mins) })
       .eq("id", activeEventId)
       .select("*, dyno_systems(name)")
       .single();
@@ -255,7 +265,7 @@ export default function OwnerControlPanel() {
     }
     const { data, error } = await supabase
       .from("dyno_events")
-      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, owner_id: user.id, is_live: true }])
+      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, start_time: newEvent.start_time, end_time: newEvent.end_time, slot_duration_mins: Number(newEvent.slot_duration_mins), owner_id: user.id, is_live: true }])
       .select("*, dyno_systems(name)")
       .single();
 
@@ -386,6 +396,25 @@ export default function OwnerControlPanel() {
           </select>
           <input type="number" min={0} step="10" placeholder="Car Entry Fee (ZAR)" value={newEvent.car_fee} onChange={(e) => setNewEvent({ ...newEvent, car_fee: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
           <input type="number" min={0} step="10" placeholder="Moto Entry Fee (ZAR)" value={newEvent.moto_fee} onChange={(e) => setNewEvent({ ...newEvent, moto_fee: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs">
+            <span className="text-zinc-400 font-bold shrink-0">Start:</span>
+            <input required type="time" value={newEvent.start_time} onChange={(e) => setNewEvent({ ...newEvent, start_time: e.target.value })} className="bg-transparent text-white font-bold w-full" />
+          </div>
+          <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs">
+            <span className="text-zinc-400 font-bold shrink-0">End:</span>
+            <input required type="time" value={newEvent.end_time} onChange={(e) => setNewEvent({ ...newEvent, end_time: e.target.value })} className="bg-transparent text-white font-bold w-full" />
+          </div>
+          <select value={newEvent.slot_duration_mins} onChange={(e) => setNewEvent({ ...newEvent, slot_duration_mins: Number(e.target.value) })} className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-semibold text-emerald-400">
+            <option value={10}>Slot Duration: 10 Mins</option>
+            <option value={15}>Slot Duration: 15 Mins</option>
+            <option value={20}>Slot Duration: 20 Mins</option>
+            <option value={30}>Slot Duration: 30 Mins</option>
+            <option value={45}>Slot Duration: 45 Mins</option>
+            <option value={60}>Slot Duration: 60 Mins</option>
+          </select>
+          <p className="md:col-span-3 text-xs text-zinc-400">
+            Schedule Preview: <strong className="text-emerald-400">{generateEventTimeSlots(newEvent.start_time, newEvent.end_time, newEvent.slot_duration_mins).length} available dyno slots</strong> ({newEvent.start_time} – {newEvent.end_time})
+          </p>
           <button type="submit" className="md:col-span-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-3">
             Publish Official Event (Car: R{newEvent.car_fee} • Moto: R{newEvent.moto_fee})
           </button>
@@ -550,6 +579,11 @@ function EntryControlRow({
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <p className="font-bold text-base">
+            {entry.time_slot && (
+              <span className="mr-2 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-black performance-num">
+                {entry.time_slot}
+              </span>
+            )}
             {entry.driver_cars?.make} {entry.driver_cars?.model}{" "}
             {entry.peak_power > 0 && (
               <span className="ml-2 text-xs font-black text-red-400">

@@ -9,6 +9,7 @@ import DynoCurveChart from "@/components/DynoCurveChart";
 import { generateSampleCurve } from "@/lib/dynoCsv";
 import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES, suggestDynoClass } from "@/lib/dynoClasses";
 import { getVehicleEntryFee } from "@/lib/eventPricing";
+import { generateEventTimeSlots } from "@/lib/timeSlots";
 
 function DriverPortalContent() {
   const searchParams = useSearchParams();
@@ -28,12 +29,29 @@ function DriverPortalContent() {
   const [selectedEventId, setSelectedEventId] = useState("");
   const [selectedCarIds, setSelectedCarIds] = useState<string[]>([]);
   const [carClasses, setCarClasses] = useState<Record<string, string>>({});
+  const [carSlots, setCarSlots] = useState<Record<string, string>>({});
+  const [takenSlots, setTakenSlots] = useState<string[]>([]);
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [inspectEntryId, setInspectEntryId] = useState<string | null>(null);
   const [historyDateFilter, setHistoryDateFilter] = useState<string>("ALL");
   const [historyEventFilter, setHistoryEventFilter] = useState<string>("ALL");
+
+  async function loadTakenSlots(evId: string) {
+    if (!evId) return;
+    const { data } = await supabase
+      .from("dyno_entries")
+      .select("time_slot")
+      .eq("event_id", evId)
+      .in("payment_status", ["paid", "free"])
+      .not("time_slot", "is", null);
+    setTakenSlots((data || []).map((r: any) => r.time_slot).filter(Boolean));
+  }
+
+  useEffect(() => {
+    if (selectedEventId) loadTakenSlots(selectedEventId);
+  }, [selectedEventId]);
 
   useEffect(() => {
     supabase.auth.getUser().then(async ({ data }) => {
@@ -159,6 +177,24 @@ function DriverPortalContent() {
       return;
     }
 
+    const eventSlots = generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins);
+    if (eventSlots.length > 0) {
+      const chosenSlots = eligibleSelectedCars.map((c) => carSlots[c.id] || "");
+      if (chosenSlots.some((s) => !s)) {
+        setEntryMessage("Please select a dyno run time slot for each checked vehicle.");
+        return;
+      }
+      if (new Set(chosenSlots).size !== chosenSlots.length) {
+        setEntryMessage("Each vehicle in your registration must have a different dyno time slot.");
+        return;
+      }
+      if (chosenSlots.some((s) => takenSlots.includes(s))) {
+        setEntryMessage("One of your selected time slots was just booked. Please pick another open slot.");
+        loadTakenSlots(selectedEventId);
+        return;
+      }
+    }
+
     setSubmitting(true);
     const reference = `DP-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
     const isPaidEvent = totalZar > 0;
@@ -171,6 +207,7 @@ function DriverPortalContent() {
         driver_id: user.id,
         car_id: car.id,
         competition_class: cls,
+        time_slot: carSlots[car.id] || null,
         status: "registered",
         entry_fee: fee,
         payment_status: isPaidEvent ? "pending" : "free",
@@ -181,7 +218,7 @@ function DriverPortalContent() {
     const { data: insertedRows, error } = await supabase.from("dyno_entries").insert(rowsToInsert).select("id");
     if (error) {
       setSubmitting(false);
-      setEntryMessage(error.code === "23505" ? "One or more selected vehicles are already entered in this event." : error.message);
+      setEntryMessage(error.code === "23505" ? "That vehicle or time slot is already booked. Please choose another open slot." : error.message);
       return;
     }
 
@@ -323,6 +360,26 @@ function DriverPortalContent() {
                       {MOTO_COMPETITION_CLASSES.map((c) => (<option key={c} value={c}>{c}</option>))}
                     </optgroup>
                   </select>
+                  <select
+                    disabled={isEntered}
+                    value={carSlots[car.id] || ""}
+                    onChange={(e) => setCarSlots({ ...carSlots, [car.id]: e.target.value })}
+                    className="bg-zinc-900 border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-400"
+                  >
+                    <option value="">Select Run Slot...</option>
+                    {generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins).map((slot) => {
+                      const isTakenByOther = takenSlots.includes(slot);
+                      const isTakenInCart = Object.entries(carSlots).some(
+                        ([otherId, otherSlot]) => otherId !== car.id && selectedCarIds.includes(otherId) && otherSlot === slot
+                      );
+                      const disabled = isTakenByOther || isTakenInCart;
+                      return (
+                        <option key={slot} value={slot} disabled={disabled}>
+                          {slot} {isTakenByOther ? "(Booked)" : isTakenInCart ? "(Selected)" : "(Open)"}
+                        </option>
+                      );
+                    })}
+                  </select>
                   <span className="font-black text-sm text-amber-400 min-w-[60px] text-right">R{fee}</span>
                 </div>
               </div>
@@ -375,7 +432,7 @@ function DriverPortalContent() {
                 <div key={ent.id} onClick={() => ent.peak_power > 0 && setInspectEntryId(ent.id)} className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap justify-between items-center gap-3 cursor-pointer">
                   <div>
                     <p className="font-bold text-sm">{ent.driver_cars?.make} {ent.driver_cars?.model} → <span className="text-zinc-400">{ent.dyno_events?.title}</span></p>
-                    <p className="text-xs text-zinc-400">{ent.dyno_events?.event_date} • {ent.competition_class}</p>
+                    <p className="text-xs text-zinc-400">{ent.dyno_events?.event_date} {ent.time_slot ? `• Slot ${ent.time_slot}` : ""} • {ent.competition_class}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className={`px-2.5 py-0.5 rounded text-[10px] font-black uppercase ${ent.payment_status === "paid" ? "bg-emerald-500/15 text-emerald-400" : ent.payment_status === "pending" ? "bg-red-500/15 text-red-400" : "bg-zinc-800 text-zinc-400"}`}>
