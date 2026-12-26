@@ -1,8 +1,28 @@
+export function parseCustomSlotsInput(raw: string): string[] {
+  return Array.from(
+    new Set(
+      raw
+        .split(/[\s,;]+/)
+        .map((s) => s.trim())
+        .filter((s) => /^\d{1,2}:\d{2}$/.test(s))
+        .map((s) => {
+          const [h, m] = s.split(":");
+          return `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+        })
+    )
+  ).sort();
+}
+
 export function generateEventTimeSlots(
   startTime?: string | null,
   endTime?: string | null,
-  durationMins?: number | null
+  durationMins?: number | null,
+  customSlots?: string[] | null
 ): string[] {
+  if (customSlots && customSlots.length > 0) {
+    return customSlots;
+  }
+
   const startStr = startTime || "09:00";
   const endStr = endTime || "17:00";
   const step = Number(durationMins || 15);

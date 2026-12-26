@@ -177,7 +177,7 @@ function DriverPortalContent() {
       return;
     }
 
-    const eventSlots = generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins);
+    const eventSlots = generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins, currentEvent?.custom_slots);
     if (eventSlots.length > 0) {
       const chosenSlots = eligibleSelectedCars.map((c) => carSlots[c.id] || "");
       if (chosenSlots.some((s) => !s)) {
@@ -367,7 +367,7 @@ function DriverPortalContent() {
                     className="bg-zinc-900 border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-400"
                   >
                     <option value="">Select Run Slot...</option>
-                    {generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins).map((slot) => {
+                    {generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins, currentEvent?.custom_slots).map((slot) => {
                       const isTakenByOther = takenSlots.includes(slot);
                       const isTakenInCart = Object.entries(carSlots).some(
                         ([otherId, otherSlot]) => otherId !== car.id && selectedCarIds.includes(otherId) && otherSlot === slot

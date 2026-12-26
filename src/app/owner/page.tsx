@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { CurvePoint, generateSampleCurve, parseDynoCsv } from "@/lib/dynoCsv";
 import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
 import DynoFolderWatcher from "@/components/DynoFolderWatcher";
-import { generateEventTimeSlots } from "@/lib/timeSlots";
+import { generateEventTimeSlots, parseCustomSlotsInput } from "@/lib/timeSlots";
 
 export default function OwnerControlPanel() {
   const [user, setUser] = useState<any>(null);
@@ -29,6 +29,8 @@ export default function OwnerControlPanel() {
     start_time: "09:00",
     end_time: "17:00",
     slot_duration_mins: 15,
+    slot_mode: "auto",
+    manual_slots_text: "09:00, 09:20, 09:40, 10:00, 10:30, 11:00",
   });
   const [entries, setEntries] = useState<any[]>([]);
 
@@ -52,6 +54,8 @@ export default function OwnerControlPanel() {
     start_time: "09:00",
     end_time: "17:00",
     slot_duration_mins: 15,
+    slot_mode: "auto",
+    manual_slots_text: "",
   });
 
   useEffect(() => {
@@ -144,6 +148,8 @@ export default function OwnerControlPanel() {
       start_time: current.start_time || "09:00",
       end_time: current.end_time || "17:00",
       slot_duration_mins: current.slot_duration_mins || 15,
+      slot_mode: current.custom_slots?.length > 0 ? "manual" : "auto",
+      manual_slots_text: (current.custom_slots || []).join(", "),
     });
     setIsEditingEvent(true);
   }
@@ -153,7 +159,7 @@ export default function OwnerControlPanel() {
     if (!activeEventId) return;
     const { data, error } = await supabase
       .from("dyno_events")
-      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) }, start_time: editEventForm.start_time, end_time: editEventForm.end_time, slot_duration_mins: Number(editEventForm.slot_duration_mins) })
+      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) }, start_time: editEventForm.start_time, end_time: editEventForm.end_time, slot_duration_mins: Number(editEventForm.slot_duration_mins), custom_slots: editEventForm.slot_mode === "manual" ? parseCustomSlotsInput(editEventForm.manual_slots_text) : null })
       .eq("id", activeEventId)
       .select("*, dyno_systems(name)")
       .single();
@@ -265,7 +271,7 @@ export default function OwnerControlPanel() {
     }
     const { data, error } = await supabase
       .from("dyno_events")
-      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, start_time: newEvent.start_time, end_time: newEvent.end_time, slot_duration_mins: Number(newEvent.slot_duration_mins), owner_id: user.id, is_live: true }])
+      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, start_time: newEvent.start_time, end_time: newEvent.end_time, slot_duration_mins: Number(newEvent.slot_duration_mins), custom_slots: newEvent.slot_mode === "manual" ? parseCustomSlotsInput(newEvent.manual_slots_text) : null, owner_id: user.id, is_live: true }])
       .select("*, dyno_systems(name)")
       .single();
 
@@ -412,9 +418,62 @@ export default function OwnerControlPanel() {
             <option value={45}>Slot Duration: 45 Mins</option>
             <option value={60}>Slot Duration: 60 Mins</option>
           </select>
-          <p className="md:col-span-3 text-xs text-zinc-400">
-            Schedule Preview: <strong className="text-emerald-400">{generateEventTimeSlots(newEvent.start_time, newEvent.end_time, newEvent.slot_duration_mins).length} available dyno slots</strong> ({newEvent.start_time} – {newEvent.end_time})
-          </p>
+          <div className="md:col-span-3 bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black uppercase text-zinc-300">Dyno Run Slot Mode:</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewEvent({ ...newEvent, slot_mode: "auto" })}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold ${newEvent.slot_mode === "auto" ? "bg-emerald-500 text-zinc-950" : "bg-zinc-900 text-zinc-400"}`}
+                >
+                  Auto-Generate by Duration
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewEvent({ ...newEvent, slot_mode: "manual" })}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold ${newEvent.slot_mode === "manual" ? "bg-amber-500 text-zinc-950" : "bg-zinc-900 text-zinc-400"}`}
+                >
+                  Manual Custom Slot Times
+                </button>
+              </div>
+            </div>
+
+            {newEvent.slot_mode === "manual" && (
+              <input
+                required
+                placeholder="Enter custom times separated by commas (e.g. 09:00, 09:20, 09:45, 10:15, 11:00)"
+                value={newEvent.manual_slots_text}
+                onChange={(e) => setNewEvent({ ...newEvent, manual_slots_text: e.target.value })}
+                className="w-full bg-zinc-900 border border-amber-500/40 rounded-lg px-3 py-2 text-sm text-amber-300 font-semibold"
+              />
+            )}
+
+            <p className="text-xs text-zinc-400">
+              Schedule Preview:{" "}
+              <strong className="text-emerald-400">
+                {generateEventTimeSlots(
+                  newEvent.start_time,
+                  newEvent.end_time,
+                  newEvent.slot_duration_mins,
+                  newEvent.slot_mode === "manual" ? parseCustomSlotsInput(newEvent.manual_slots_text) : null
+                ).length}{" "}
+                available dyno slots
+              </strong>{" "}
+              ({generateEventTimeSlots(
+                newEvent.start_time,
+                newEvent.end_time,
+                newEvent.slot_duration_mins,
+                newEvent.slot_mode === "manual" ? parseCustomSlotsInput(newEvent.manual_slots_text) : null
+              ).slice(0, 6).join(", ")}
+              {generateEventTimeSlots(
+                newEvent.start_time,
+                newEvent.end_time,
+                newEvent.slot_duration_mins,
+                newEvent.slot_mode === "manual" ? parseCustomSlotsInput(newEvent.manual_slots_text) : null
+              ).length > 6 ? "..." : ""})
+            </p>
+          </div>
           <button type="submit" className="md:col-span-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-3">
             Publish Official Event (Car: R{newEvent.car_fee} • Moto: R{newEvent.moto_fee})
           </button>
@@ -495,6 +554,24 @@ export default function OwnerControlPanel() {
               </select>
               <input type="number" min={0} step="10" placeholder="Car Fee (ZAR)" value={editEventForm.car_fee} onChange={(e) => setEditEventForm({ ...editEventForm, car_fee: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
               <input type="number" min={0} step="10" placeholder="Moto Fee (ZAR)" value={editEventForm.moto_fee} onChange={(e) => setEditEventForm({ ...editEventForm, moto_fee: Number(e.target.value) })} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+              <div className="md:col-span-3 flex flex-wrap items-center gap-2">
+                <select
+                  value={editEventForm.slot_mode}
+                  onChange={(e) => setEditEventForm({ ...editEventForm, slot_mode: e.target.value })}
+                  className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-bold text-amber-400"
+                >
+                  <option value="auto">Slots: Auto-Generate</option>
+                  <option value="manual">Slots: Manual Custom Times</option>
+                </select>
+                {editEventForm.slot_mode === "manual" && (
+                  <input
+                    placeholder="Custom slot times (e.g. 09:00, 09:20, 09:45, 10:15)"
+                    value={editEventForm.manual_slots_text}
+                    onChange={(e) => setEditEventForm({ ...editEventForm, manual_slots_text: e.target.value })}
+                    className="flex-1 bg-zinc-900 border border-amber-500/40 rounded-lg px-3 py-2 text-xs text-amber-300"
+                  />
+                )}
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setIsEditingEvent(false)} className="px-4 py-2 rounded-lg bg-zinc-800 text-xs font-bold">
