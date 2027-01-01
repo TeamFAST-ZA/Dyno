@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
 export const metadata: Metadata = {
@@ -18,7 +19,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p className="font-semibold text-zinc-400">
               DynoPro Live Network • Precision Power & Torque Analytics
             </p>
-            <p>Supports Dynojet • Mainline • Mustang • Dynapack • HyperPower • MAHA</p>
+            <div className="flex items-center gap-4">
+              <Link href="/about" className="text-zinc-300 hover:text-red-400 font-bold uppercase tracking-wider transition">
+                About Platform
+              </Link>
+              <span>•</span>
+              <span>Dynojet • Mainline • Mustang • Dynapack • HyperPower • MAHA</span>
+            </div>
           </div>
         </footer>
       </body>

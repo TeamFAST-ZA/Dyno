@@ -12,6 +12,7 @@ function NavContent() {
     { href: "/", label: "Event Directory" },
     { href: "/driver", label: "Competitor Portal" },
     { href: "/owner", label: "Dyno Bay Control" },
+    { href: "/about", label: "About" },
   ];
 
   return (
