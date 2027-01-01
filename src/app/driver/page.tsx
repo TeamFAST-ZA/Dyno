@@ -10,6 +10,7 @@ import { generateSampleCurve } from "@/lib/dynoCsv";
 import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES, suggestDynoClass } from "@/lib/dynoClasses";
 import { getVehicleEntryFee } from "@/lib/eventPricing";
 import { generateEventTimeSlots } from "@/lib/timeSlots";
+import { DEFAULT_EVENT_DISCLAIMER } from "@/lib/indemnity";
 
 function DriverPortalContent() {
   const searchParams = useSearchParams();
@@ -31,6 +32,8 @@ function DriverPortalContent() {
   const [carClasses, setCarClasses] = useState<Record<string, string>>({});
   const [carSlots, setCarSlots] = useState<Record<string, string>>({});
   const [takenSlots, setTakenSlots] = useState<string[]>([]);
+  const [waiverAccepted, setWaiverAccepted] = useState<boolean>(false);
+  const [waiverSignature, setWaiverSignature] = useState<string>("");
   const [entryMessage, setEntryMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -176,6 +179,10 @@ function DriverPortalContent() {
       setEntryMessage("Select at least one eligible vehicle to register.");
       return;
     }
+    if (!waiverAccepted || waiverSignature.trim().length < 2) {
+      setEntryMessage("You must read the Event Indemnity & Platform Disclaimer, tick the agreement box, and type your full name as a digital signature.");
+      return;
+    }
 
     const eventSlots = generateEventTimeSlots(currentEvent?.start_time, currentEvent?.end_time, currentEvent?.slot_duration_mins, currentEvent?.custom_slots);
     if (eventSlots.length > 0) {
@@ -208,6 +215,9 @@ function DriverPortalContent() {
         car_id: car.id,
         competition_class: cls,
         time_slot: carSlots[car.id] || null,
+        waiver_signed: true,
+        waiver_signer_name: waiverSignature.trim(),
+        waiver_signed_at: new Date().toISOString(),
         status: "registered",
         entry_fee: fee,
         payment_status: isPaidEvent ? "pending" : "free",
@@ -385,6 +395,39 @@ function DriverPortalContent() {
               </div>
             );
           })}
+        </div>
+
+        <div className="bg-zinc-950 border border-amber-500/30 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
+              3. Mandatory Event Indemnity & Platform Disclaimer
+            </span>
+            <span className="text-[10px] font-bold uppercase text-zinc-500">Digital Waiver Required</span>
+          </div>
+
+          <div className="max-h-36 overflow-y-auto p-3 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-300 whitespace-pre-line leading-relaxed">
+            {currentEvent?.event_disclaimer || DEFAULT_EVENT_DISCLAIMER}
+          </div>
+
+          <label className="flex items-start gap-2.5 cursor-pointer text-xs text-zinc-200">
+            <input
+              type="checkbox"
+              checked={waiverAccepted}
+              onChange={(e) => setWaiverAccepted(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-red-600 shrink-0"
+            />
+            <span>
+              I have read and agree to the <strong>Event Terms & Indemnity Waiver</strong>. I accept full responsibility for any mechanical damage, loss, or injury, and acknowledge that <strong>DynoPro Live</strong> is solely an online entry & timing platform and has no involvement in or liability for this event.
+            </span>
+          </label>
+
+          <input
+            required
+            placeholder="Type your Full Legal Name as Digital Signature *"
+            value={waiverSignature}
+            onChange={(e) => setWaiverSignature(e.target.value)}
+            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-500"
+          />
         </div>
 
         <div className="pt-3 border-t border-zinc-800 flex flex-wrap justify-between items-center gap-4">

@@ -1,0 +1,4 @@
+export const DEFAULT_EVENT_DISCLAIMER = `INDEMNITY, WAIVER & PLATFORM DISCLAIMER:
+1. Assumption of Risk: Participation in dynamometer testing carries inherent mechanical and physical risks, including engine, drivetrain, turbocharger, tire, or structural failure, as well as personal injury or property damage. I enter and operate my vehicle(s) entirely at my own risk.
+2. Release of Event Organizer & Venue: I hereby indemnify and hold harmless the Event Organizer, Workshop Owner, Venue, and their staff from any claims, losses, mechanical damages, or injuries arising before, during, or after my dyno runs.
+3. Third-Party Platform Notice (DynoPro Live): I acknowledge that DynoPro Live acts strictly as an independent online entry, scheduling, and timing software platform. DynoPro Live does not organize, host, supervise, or inspect any listed events or dynamometer equipment, and bears zero liability for event operations, refunds, disputes, or vehicle/personal damages.`;

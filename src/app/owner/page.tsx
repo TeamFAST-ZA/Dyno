@@ -7,6 +7,7 @@ import { CurvePoint, generateSampleCurve, parseDynoCsv } from "@/lib/dynoCsv";
 import { CAR_COMPETITION_CLASSES, MOTO_COMPETITION_CLASSES } from "@/lib/dynoClasses";
 import DynoFolderWatcher from "@/components/DynoFolderWatcher";
 import { generateEventTimeSlots, parseCustomSlotsInput } from "@/lib/timeSlots";
+import { DEFAULT_EVENT_DISCLAIMER } from "@/lib/indemnity";
 
 export default function OwnerControlPanel() {
   const [user, setUser] = useState<any>(null);
@@ -31,6 +32,7 @@ export default function OwnerControlPanel() {
     slot_duration_mins: 15,
     slot_mode: "auto",
     manual_slots_text: "09:00, 09:20, 09:40, 10:00, 10:30, 11:00",
+    event_disclaimer: DEFAULT_EVENT_DISCLAIMER,
   });
   const [entries, setEntries] = useState<any[]>([]);
 
@@ -56,6 +58,7 @@ export default function OwnerControlPanel() {
     slot_duration_mins: 15,
     slot_mode: "auto",
     manual_slots_text: "",
+    event_disclaimer: DEFAULT_EVENT_DISCLAIMER,
   });
 
   useEffect(() => {
@@ -150,6 +153,7 @@ export default function OwnerControlPanel() {
       slot_duration_mins: current.slot_duration_mins || 15,
       slot_mode: current.custom_slots?.length > 0 ? "manual" : "auto",
       manual_slots_text: (current.custom_slots || []).join(", "),
+      event_disclaimer: current.event_disclaimer || DEFAULT_EVENT_DISCLAIMER,
     });
     setIsEditingEvent(true);
   }
@@ -159,7 +163,7 @@ export default function OwnerControlPanel() {
     if (!activeEventId) return;
     const { data, error } = await supabase
       .from("dyno_events")
-      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) }, start_time: editEventForm.start_time, end_time: editEventForm.end_time, slot_duration_mins: Number(editEventForm.slot_duration_mins), custom_slots: editEventForm.slot_mode === "manual" ? parseCustomSlotsInput(editEventForm.manual_slots_text) : null })
+      .update({ title: editEventForm.title, venue_name: editEventForm.venue_name, event_date: editEventForm.event_date, dyno_system_id: editEventForm.dyno_system_id, correction_factor: editEventForm.correction_factor, power_unit: editEventForm.power_unit, entry_fees: { car_fee: Number(editEventForm.car_fee), moto_fee: Number(editEventForm.moto_fee) }, start_time: editEventForm.start_time, end_time: editEventForm.end_time, slot_duration_mins: Number(editEventForm.slot_duration_mins), custom_slots: editEventForm.slot_mode === "manual" ? parseCustomSlotsInput(editEventForm.manual_slots_text) : null, event_disclaimer: editEventForm.event_disclaimer })
       .eq("id", activeEventId)
       .select("*, dyno_systems(name)")
       .single();
@@ -271,7 +275,7 @@ export default function OwnerControlPanel() {
     }
     const { data, error } = await supabase
       .from("dyno_events")
-      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, start_time: newEvent.start_time, end_time: newEvent.end_time, slot_duration_mins: Number(newEvent.slot_duration_mins), custom_slots: newEvent.slot_mode === "manual" ? parseCustomSlotsInput(newEvent.manual_slots_text) : null, owner_id: user.id, is_live: true }])
+      .insert([{ title: newEvent.title, venue_name: newEvent.venue_name, event_date: newEvent.event_date, dyno_system_id: newEvent.dyno_system_id, correction_factor: newEvent.correction_factor, power_unit: newEvent.power_unit, entry_fees: { car_fee: Number(newEvent.car_fee), moto_fee: Number(newEvent.moto_fee) }, start_time: newEvent.start_time, end_time: newEvent.end_time, slot_duration_mins: Number(newEvent.slot_duration_mins), custom_slots: newEvent.slot_mode === "manual" ? parseCustomSlotsInput(newEvent.manual_slots_text) : null, event_disclaimer: newEvent.event_disclaimer, owner_id: user.id, is_live: true }])
       .select("*, dyno_systems(name)")
       .single();
 
@@ -474,6 +478,18 @@ export default function OwnerControlPanel() {
               ).length > 6 ? "..." : ""})
             </p>
           </div>
+          <div className="md:col-span-3 space-y-1.5">
+            <label className="block text-[10px] font-black uppercase text-amber-400">
+              Event Indemnity Waiver & Platform Disclaimer (Shown to Competitors Before Entry)
+            </label>
+            <textarea
+              required
+              rows={4}
+              value={newEvent.event_disclaimer}
+              onChange={(e) => setNewEvent({ ...newEvent, event_disclaimer: e.target.value })}
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-300 leading-relaxed"
+            />
+          </div>
           <button type="submit" className="md:col-span-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase text-xs rounded-lg px-4 py-3">
             Publish Official Event (Car: R{newEvent.car_fee} • Moto: R{newEvent.moto_fee})
           </button>
@@ -572,6 +588,16 @@ export default function OwnerControlPanel() {
                   />
                 )}
               </div>
+              <div className="md:col-span-3 space-y-1">
+                <label className="block text-[10px] font-black uppercase text-amber-400">Event Indemnity & Platform Disclaimer</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={editEventForm.event_disclaimer}
+                  onChange={(e) => setEditEventForm({ ...editEventForm, event_disclaimer: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-300"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setIsEditingEvent(false)} className="px-4 py-2 rounded-lg bg-zinc-800 text-xs font-bold">
@@ -669,7 +695,7 @@ function EntryControlRow({
             )}
           </p>
           <p className="text-xs text-zinc-400">
-            {entry.drivers?.full_name} • <span className="text-amber-400">{entry.competition_class}</span> •{" "}
+            {entry.drivers?.full_name} {entry.waiver_signed && <span className="text-emerald-400 font-bold" title={`Signed by ${entry.waiver_signer_name}`}>• Waiver Signed</span>} • <span className="text-amber-400">{entry.competition_class}</span> •{" "}
             <span className={entry.payment_status === "paid" ? "text-emerald-400 font-bold" : entry.payment_status === "pending" ? "text-red-400 font-bold" : "text-zinc-400"}>
               {entry.payment_status === "paid" ? `PAID (R${entry.entry_fee})` : entry.payment_status === "refunded" ? `REFUNDED (R${entry.entry_fee})` : entry.payment_status === "pending" ? `UNPAID (R${entry.entry_fee})` : "FREE ENTRY"}
             </span>
