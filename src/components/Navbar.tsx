@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import DynoLogo from "@/components/DynoLogo";
 
 function NavContent() {
   const pathname = usePathname();
@@ -19,9 +20,7 @@ function NavContent() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6">
       <div className="h-16 flex items-center justify-between gap-3">
         <Link href="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center font-black text-white text-sm shadow-lg shadow-red-600/20 shrink-0">
-            DP
-          </div>
+          <DynoLogo className="w-10 h-10 shadow-lg shadow-red-600/15" />
           <div className="leading-tight truncate">
             <span className="font-black uppercase tracking-wider text-sm sm:text-base text-white block truncate">
               DYNO<span className="text-red-500">PRO</span> LIVE
