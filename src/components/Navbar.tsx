@@ -32,7 +32,6 @@ function NavContent() {
           </div>
         </Link>
 
-        {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-2">
           {navItems.map((item) => {
             const active = pathname === item.href;
@@ -52,7 +51,6 @@ function NavContent() {
           })}
         </nav>
 
-        {/* Mobile Hamburger Toggle */}
         <button
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -63,7 +61,6 @@ function NavContent() {
         </button>
       </div>
 
-      {/* Mobile Dropdown Drawer */}
       {menuOpen && (
         <nav className="md:hidden pb-4 pt-2 border-t border-zinc-800/80 flex flex-col gap-2">
           {navItems.map((item) => {
