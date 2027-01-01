@@ -6,10 +6,6 @@ import Navbar from "@/components/Navbar";
 export const metadata: Metadata = {
   title: "DynoPro Live | Official Dynamometer Timing & Power Analytics",
   description: "Real-time chassis and hub dynamometer timing, verified power curves, and live event standings.",
-  icons: {
-    icon: "/logo.svg?v=2",
-    apple: "/logo.svg?v=2",
-  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
